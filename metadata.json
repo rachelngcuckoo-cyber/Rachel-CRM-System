@@ -1,0 +1,8 @@
+{
+  "name": "CRM SYSTEM",
+  "description": "响应式客户关系管理系统，支持首页总览、顾客名单、顾客订单追踪、本月生日顾客、信息模版及 Consultant 设置与 CSV/Excel/JSON 导入导出。",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
