@@ -586,7 +586,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                 onClick={() => onChangeSubView(tab.id)}
                 className={`px-3 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-white text-slate-900 shadow-sm'
+                    ? 'bg-[#79121C] text-white shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -622,7 +622,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                   onClick={() => setSegmentFilter(seg)}
                   className={`px-3 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                     active
-                      ? 'bg-white text-slate-900 shadow-sm'
+                      ? 'bg-[#79121C] text-white shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
