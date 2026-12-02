@@ -14,8 +14,6 @@ export interface StatusMeta {
 }
 
 export const ORDER_STATUS_OPTIONS: OrderStatus[] = [
-  'Pending',
-  'Processing',
   'Installed',
   'Service Due',
   'Obligation Ended',
