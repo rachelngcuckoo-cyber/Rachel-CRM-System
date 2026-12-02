@@ -202,7 +202,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             label: t('未安装 (Non-Installed)', 'Non-Installed'),
             count: nonInstalled,
             color: '#2563eb',
-            textClass: 'text-blue-700',
+            textClass: 'text-[#2563eb]',
           },
           {
             key: 'Unspecified',
@@ -290,7 +290,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             label: t('Individual 个人客户', 'Individual'),
             count: counts.Individual,
             color: '#2563eb',
-            textClass: 'text-blue-700',
+            textClass: 'text-[#2563eb]',
           },
           {
             key: 'Corporate',
@@ -319,7 +319,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           label: t('进行中 (Processing)', 'Processing'),
           count: statusBreakdown['Processing'] || 0,
           color: '#2563eb',
-          textClass: 'text-blue-700',
+          textClass: 'text-[#2563eb]',
         },
         {
           key: 'Pending',
@@ -563,7 +563,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       {/* Greeting Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#79121C] tracking-tight">
             {t('欢迎回来，', 'Welcome back, ')}
             {consultant.name || 'Consultant'}
           </h2>
@@ -598,7 +598,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('customers')}
-          className="text-left bg-white border border-slate-200 rounded-xl p-5 hover:border-slate-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          className="text-left bg-white border border-slate-200 border-t-4 border-t-[#79121C] rounded-xl p-5 hover:border-slate-300 hover:border-t-[#79121C] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
         >
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-sm font-medium">
@@ -606,7 +606,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </span>
             <Users className="w-4 h-4 text-slate-400" />
           </div>
-          <div className="mt-3 text-3xl font-bold text-slate-900 font-mono tabular-nums">
+          <div className="mt-3 text-3xl font-bold text-[#79121C] font-mono tabular-nums">
             {customers.length}
           </div>
           <div className="mt-2 text-xs text-slate-500 tabular-nums">
@@ -617,7 +617,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('orders')}
-          className="text-left bg-white border border-slate-200 rounded-xl p-5 hover:border-slate-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          className="text-left bg-white border border-slate-200 border-t-4 border-t-[#79121C] rounded-xl p-5 hover:border-slate-300 hover:border-t-[#79121C] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
         >
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-sm font-medium">
@@ -625,7 +625,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </span>
             <ClipboardList className="w-4 h-4 text-slate-400" />
           </div>
-          <div className="mt-3 text-3xl font-bold text-slate-900 font-mono tabular-nums">
+          <div className="mt-3 text-3xl font-bold text-[#79121C] font-mono tabular-nums">
             {activeOrders.length}
           </div>
           <div className="mt-2 text-xs text-slate-500 tabular-nums">
@@ -637,7 +637,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('orders')}
-          className="text-left bg-white border border-slate-200 rounded-xl p-5 hover:border-slate-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          className="text-left bg-white border border-slate-200 border-t-4 border-t-[#79121C] rounded-xl p-5 hover:border-slate-300 hover:border-t-[#79121C] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
         >
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-sm font-medium">
@@ -645,7 +645,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </span>
             <CalendarClock className="w-4 h-4 text-amber-600" />
           </div>
-          <div className="mt-3 text-3xl font-bold text-slate-900 font-mono tabular-nums">
+          <div className="mt-3 text-3xl font-bold text-[#79121C] font-mono tabular-nums">
             {serviceDueOrders.length +
               pendingObligationOrders.length +
               pendingContractOrders.length}
@@ -660,7 +660,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('birthdays')}
-          className="text-left bg-white border border-slate-200 rounded-xl p-5 hover:border-slate-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          className="text-left bg-white border border-slate-200 border-t-4 border-t-[#79121C] rounded-xl p-5 hover:border-slate-300 hover:border-t-[#79121C] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
         >
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-sm font-medium">
@@ -668,7 +668,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </span>
             <Cake className="w-4 h-4 text-blue-600" />
           </div>
-          <div className="mt-3 text-3xl font-bold text-slate-900 font-mono tabular-nums">
+          <div className="mt-3 text-3xl font-bold text-[#79121C] font-mono tabular-nums">
             {birthdayCustomers.length}
           </div>
           <div className="mt-2 text-xs text-slate-500 tabular-nums">
@@ -684,14 +684,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Priority Follow-up Queue */}
         <section className="xl:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 border-b border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 border-b border-[#79121C] bg-[#79121C]">
             <div>
-              <h3 className="text-base font-semibold text-slate-900">
+              <h3 className="text-base font-semibold text-white">
                 {showBackgroundReminders
                   ? t('后台提醒（已发通知）', 'Background Alerts (Notified)')
                   : t('本月重点跟进提醒', 'Priority Follow-ups This Month')}
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-white/85 mt-0.5">
                 {showBackgroundReminders
                   ? t(
                       '已发送过 Obligation / 合约到期通知的记录，自动转入后台静默留存',
@@ -704,7 +704,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-mono text-slate-500 tabular-nums">
+              <span className="text-xs font-mono text-white/90 tabular-nums">
                 {showBackgroundReminders
                   ? t(
                       `${backgroundQueue.length} 项后台`,
@@ -899,8 +899,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
         {/* Right Column: Circular Donut Chart Overview & Recent Orders */}
         <section className="xl:col-span-5 bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 border-b border-slate-200">
-            <h3 className="text-base font-semibold text-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 border-b border-[#79121C] bg-[#79121C]">
+            <h3 className="text-base font-semibold text-white">
               {t('数据分布圆形图表', 'Data Distribution')}
             </h3>
             <button
@@ -908,7 +908,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               onClick={() =>
                 onNavigate(chartMode === 'segment' ? 'customers' : 'orders')
               }
-              className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs font-medium text-white hover:text-white/80 whitespace-nowrap"
             >
               <span>
                 {chartMode === 'segment'
@@ -944,7 +944,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     }}
                     className={`min-h-[36px] px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-white text-slate-900 shadow-sm'
+                        ? 'bg-[#79121C] text-white shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -1008,7 +1008,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 <span className="text-[11px] font-medium text-slate-500 leading-tight line-clamp-2">
                   {focusedSlice ? focusedSlice.label : chartSeries.totalLabel}
                 </span>
-                <span className="text-2xl font-bold text-slate-900 font-mono tabular-nums mt-0.5">
+                <span className="text-2xl font-bold text-[#79121C] font-mono tabular-nums mt-0.5">
                   {focusedSlice ? focusedSlice.count : chartSeries.totalValue}
                 </span>
                 <span className="text-[11px] font-mono text-slate-500 tabular-nums">
