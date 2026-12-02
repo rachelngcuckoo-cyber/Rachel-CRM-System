@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Building2,
   CalendarClock,
   CheckCircle2,
   ClipboardList,
@@ -51,6 +52,19 @@ interface CustomersViewProps {
   onClearFocusedCustomer?: () => void;
 }
 
+// Optional field keeps existing customer records compatible.
+declare module '../types' {
+  interface Customer {
+    installationState?: string;
+  }
+}
+
+const INSTALLATION_STATES = [
+  'Johor', 'Kedah', 'Kelantan', 'Melaka', 'Negeri Sembilan', 'Pahang',
+  'Penang', 'Perak', 'Perlis', 'Sabah', 'Sarawak', 'Selangor', 'Terengganu',
+  'Kuala Lumpur', 'Putrajaya', 'Labuan',
+];
+
 const SEGMENTS: Array<'ALL' | CustomerSegment> = [
   'ALL',
   'Individual',
@@ -98,6 +112,7 @@ interface CustomerFormState {
   email: string;
   address: string;
   installationAddress: string;
+  installationState: string;
   sameAsResidential: boolean;
   segment: CustomerSegment | '';
   notes: string;
@@ -132,6 +147,7 @@ function createEmptyForm(): CustomerFormState {
     email: '',
     address: '',
     installationAddress: '',
+    installationState: '',
     sameAsResidential: true,
     segment: '',
     notes: '',
@@ -181,6 +197,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
 }) => {
   const { language, t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
+  const [stateFilter, setStateFilter] = useState('ALL');
   const [segmentFilter, setSegmentFilter] = useState<'ALL' | CustomerSegment>(
     'ALL'
   );
@@ -281,6 +298,8 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
         return false;
       }
       if (segmentFilter !== 'ALL' && c.segment !== segmentFilter) return false;
+      if (stateFilter === 'UNASSIGNED' && INSTALLATION_STATES.includes(c.installationState || '')) return false;
+      if (stateFilter !== 'ALL' && stateFilter !== 'UNASSIGNED' && c.installationState !== stateFilter) return false;
       if (globalQ && !matchesQuery(c, globalQ)) return false;
       if (localQ && !matchesQuery(c, localQ)) return false;
       return true;
@@ -294,6 +313,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
     searchQuery,
     globalSearchQuery,
     segmentFilter,
+    stateFilter,
   ]);
 
   const openEditModal = (customer: Customer) => {
@@ -316,6 +336,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
       address: customer.address || '',
       installationAddress:
         customer.installationAddress || customer.address || '',
+      installationState: customer.installationState || '',
       sameAsResidential: sameAddr,
       segment: customer.segment,
       notes: customer.notes || '',
@@ -375,7 +396,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formState.name.trim()) {
-      setFormError(t('请输入 Customer Name。', 'Please enter Customer Name.'));
+      setFormError(formState.segment === 'Corporate' ? t('请输入公司名称。', 'Please enter Company Name.') : t('请输入 Customer Name。', 'Please enter Customer Name.'));
       return;
     }
     if (!formState.phone.trim()) {
@@ -409,6 +430,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
         birthday: resolvedBirthday,
         address: resolvedBillingAddress,
         installationAddress: resolvedInstallationAddress,
+        installationState: formState.installationState,
         emergencyContactName: formState.emergencyContactName.trim(),
         emergencyContactNumber: formState.emergencyContactNumber.trim(),
         emergencyContactRelationship:
@@ -438,6 +460,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
       birthday: resolvedBirthday,
       address: resolvedBillingAddress,
       installationAddress: resolvedInstallationAddress,
+      installationState: formState.installationState,
       emergencyContactName: formState.emergencyContactName.trim(),
       emergencyContactNumber: formState.emergencyContactNumber.trim(),
       emergencyContactRelationship:
@@ -575,6 +598,17 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
               className="w-full min-h-[44px] pl-10 pr-3 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
             />
           </div>
+
+          <select
+            aria-label={t('州属筛选', 'Filter by state')}
+            value={stateFilter}
+            onChange={(e) => setStateFilter(e.target.value)}
+            className="min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#79121C]/20 focus:border-[#79121C]"
+          >
+            <option value="ALL">{t('全部州属', 'All States')}</option>
+            {INSTALLATION_STATES.map((state) => <option key={state} value={state}>{state}</option>)}
+            <option value="UNASSIGNED">{t('未分类州属', 'Not Assigned')}</option>
+          </select>
 
           <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg self-start lg:self-auto">
             {SEGMENTS.map((seg) => {
@@ -1003,6 +1037,24 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                   </div>
                 )}
 
+                <section className="px-5 sm:px-6 py-4 bg-white space-y-2">
+                  <label className="block text-xs font-semibold text-slate-700">{t('顾客类型', 'Customer Type')}</label>
+                  <div className="grid grid-cols-2 gap-3" role="group" aria-label="Customer Type">
+                    {(['Individual', 'Corporate'] as const).map((segment) => {
+                      const selected = (formState.segment || 'Individual') === segment;
+                      const TypeIcon = segment === 'Individual' ? User : Building2;
+                      return (
+                        <button key={segment} type="button" aria-pressed={selected}
+                          onClick={() => setFormState(prev => ({ ...prev, segment }))}
+                          className={`flex flex-col items-center justify-center gap-1.5 min-h-[80px] rounded-lg border px-3 py-3 text-sm font-semibold transition-colors ${selected ? 'bg-[#79121C] border-[#79121C] text-white' : 'bg-white border-slate-300 text-slate-700 hover:border-[#79121C]'}`}>
+                          <TypeIcon className={`w-5 h-5 ${selected ? 'text-white' : 'text-[#79121C]'}`} />
+                          {segment}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
                 {/* Section 1: Order details (shown on Add Customer) */}
                 {!editingCustomer && (
                   <section
@@ -1330,7 +1382,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
 
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                      Customer Name <span className="text-red-600">*</span>
+                      {formState.segment === 'Corporate' ? 'Company Name' : 'Customer Name'} <span className="text-red-600">*</span>
                     </label>
                     <input
                       type="text"
@@ -1342,6 +1394,11 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                       className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors"
                     />
                   </div>
+
+                    {(formState.segment === 'Corporate' || formState.picName) && <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1.5">PIC Name</label>
+                      <input type="text" value={formState.picName} onChange={(e) => setFormState({ ...formState, picName: e.target.value })} className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg" />
+                    </div>}
 
                   <div className="space-y-3">
                     <div>
@@ -1358,16 +1415,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                         onChange={(e) => setFormState({ ...formState, birthday: e.target.value })}
                         className="w-full min-w-0 min-h-[44px] px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors" />
                     </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1.5">{t('顾客类型', 'Customer Type')}</label>
-                      <select value={formState.segment || 'Individual'} onChange={(e) => setFormState({ ...formState, segment: e.target.value as CustomerSegment })} className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg">
-                        <option value="Individual">Individual</option><option value="Corporate">Corporate</option>
-                      </select>
-                    </div>
-                    {(formState.segment === 'Corporate' || formState.picName) && <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1.5">PIC Name</label>
-                      <input type="text" value={formState.picName} onChange={(e) => setFormState({ ...formState, picName: e.target.value })} className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg" />
-                    </div>}
+
                   </div>
 
                   {/* Phone numbers: 电话号码* | 电话号码2 | Office 号码 */}
@@ -1448,6 +1496,13 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                       />
                     </div>
 
+                    <div>
+                      <label htmlFor="installation-state" className="block text-xs font-medium text-slate-700 mb-1.5">{t('州属', 'State')}</label>
+                      <select id="installation-state" value={formState.installationState} onChange={(e) => setFormState(prev => ({ ...prev, installationState: e.target.value }))} className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#79121C]/20 focus:border-[#79121C]">
+                        <option value="">{t('选择州属', 'Select State')}</option>
+                        {INSTALLATION_STATES.map((state) => <option key={state} value={state}>{state}</option>)}
+                      </select>
+                    </div>
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-1.5">
                         <label className="text-xs font-medium text-slate-700">
@@ -1715,6 +1770,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                   <div className="text-xs text-slate-900">
                     {detailCustomer.installationAddress || '-'}
                   </div>
+                  <div className="text-xs text-slate-600 mt-1">{t('州属', 'State')}: {detailCustomer.installationState || t('未分类', 'Not Assigned')}</div>
                 </div>
                 <div className="py-1.5 border-b border-slate-100">
                   <div className="text-slate-500 mb-1">Billing Address</div>
