@@ -129,14 +129,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const sidebarBody = (
-    <div className="flex h-full flex-col bg-white border-r border-slate-200 select-none">
+    <div className="flex h-full flex-col bg-[#79121C] border-r border-white/15 select-none">
       {/* Brand Logo */}
-      <div className="flex h-16 items-center justify-between px-4 border-b border-slate-200 shrink-0 bg-white">
+      <div className="flex h-16 items-center justify-between px-4 border-b border-white/15 shrink-0 bg-[#79121C]">
         <button
           type="button"
           onClick={() => handleNav('home')}
           aria-label="CRM SYSTEM 首页"
-          className="flex items-center min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
+          className="flex items-center min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded"
         >
           <img
   src={new URL('../assets/images/mascott.png', import.meta.url).href}
@@ -148,7 +148,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           type="button"
           onClick={onCloseMobile}
           aria-label="关闭导航菜单"
-          className="lg:hidden flex items-center justify-center w-11 h-11 -mr-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors shrink-0"
+          className="lg:hidden flex items-center justify-center w-11 h-11 -mr-2 rounded-lg text-white hover:bg-white/10 hover:text-white transition-colors shrink-0"
         >
           <X className="w-5 h-5" />
         </button>
@@ -176,16 +176,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   type="button"
                   onClick={() => handleNav('customers')}
                   aria-expanded={customersExpanded}
-                  className={`w-full flex items-center justify-between gap-3 px-3.5 min-h-[44px] rounded-lg text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                  className={`w-full flex items-center justify-between gap-3 px-3.5 min-h-[44px] rounded-lg text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                     isActive
-                      ? 'bg-blue-50 text-blue-700'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'bg-white/20 text-white'
+                      : 'text-white hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <span className="flex items-center gap-3 min-w-0">
                     <Icon
                       className={`w-[18px] h-[18px] shrink-0 ${
-                        isActive ? 'text-blue-700' : 'text-slate-400'
+                        isActive ? 'text-white' : 'text-white/80'
                       }`}
                     />
                     <span className="truncate whitespace-nowrap">
@@ -195,7 +195,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <ChevronDown
                     className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
                       customersExpanded ? 'rotate-180' : ''
-                    } ${isActive ? 'text-blue-700' : 'text-slate-400'}`}
+                    } ${isActive ? 'text-white' : 'text-white/80'}`}
                   />
                 </button>
 
@@ -211,7 +211,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       }}
                       className="overflow-hidden"
                     >
-                      <div className="ml-5 pl-2.5 py-1 border-l border-slate-200 space-y-0.5">
+                      <div className="ml-5 pl-2.5 py-1 border-l border-white/25 space-y-0.5">
                         {CUSTOMER_SUB_ITEMS.map((sub) => {
                           const subActive =
                             activeSection === 'customers' &&
@@ -222,10 +222,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               key={sub.id}
                               type="button"
                               onClick={() => handleSubNav(sub.id)}
-                              className={`w-full flex items-center justify-between gap-2 px-2.5 min-h-[38px] rounded-md text-xs font-medium transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                              className={`w-full flex items-center justify-between gap-2 px-2.5 min-h-[38px] rounded-md text-xs font-medium transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                                 subActive
-                                  ? 'bg-blue-50/90 text-blue-700 font-semibold'
-                                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                                  ? 'bg-white/20 text-white font-semibold'
+                                  : 'text-white hover:bg-white/10 hover:text-white'
                               }`}
                             >
                               <span className="truncate">
@@ -233,7 +233,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               </span>
                               <span
                                 className={`font-mono tabular-nums shrink-0 ${
-                                  subActive ? 'text-blue-700' : 'text-slate-400'
+                                  subActive ? 'text-white' : 'text-white/80'
                                 }`}
                               >
                                 {subCount}
@@ -254,16 +254,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
               key={item.id}
               type="button"
               onClick={() => handleNav(item.id)}
-              className={`w-full flex items-center justify-between gap-3 px-3.5 min-h-[44px] rounded-lg text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+              className={`w-full flex items-center justify-between gap-3 px-3.5 min-h-[44px] rounded-lg text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                 isActive
-                  ? 'bg-blue-50 text-blue-700'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'bg-white/20 text-white'
+                  : 'text-white hover:bg-white/10 hover:text-white'
               }`}
             >
               <span className="flex items-center gap-3 min-w-0">
                 <Icon
                   className={`w-[18px] h-[18px] shrink-0 ${
-                    isActive ? 'text-blue-700' : 'text-slate-400'
+                    isActive ? 'text-white' : 'text-white/80'
                   }`}
                 />
                 <span className="truncate whitespace-nowrap">
@@ -273,7 +273,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {count > 0 && (
                 <span
                   className={`text-xs font-mono tabular-nums shrink-0 ${
-                    isActive ? 'text-blue-700 font-semibold' : 'text-slate-400'
+                    isActive ? 'text-white font-semibold' : 'text-white/80'
                   }`}
                 >
                   {count}
@@ -301,14 +301,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       />
 
       {/* Consultant Profile Footer */}
-      <div className="p-3 border-t border-slate-200 shrink-0">
+      <div className="p-3 border-t border-white/15 shrink-0">
         <button
           type="button"
           onClick={() => {
             onOpenConsultantSettings();
             onCloseMobile();
           }}
-          className="w-full flex items-center gap-3 p-2.5 min-h-[52px] rounded-lg hover:bg-slate-50 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          className="w-full flex items-center gap-3 p-2.5 min-h-[52px] rounded-lg bg-[#25252B] hover:bg-[#303039] transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           <div className="w-10 h-10 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0 flex items-center justify-center">
             {consultant.avatarUrl && !imgFailed ? (
@@ -326,10 +326,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold text-slate-900 truncate">
+            <div className="text-sm font-semibold text-white truncate">
               {consultant.name || 'Consultant'}
             </div>
-            <div className="text-xs text-slate-500 font-mono truncate">
+            <div className="text-xs text-white/80 font-mono truncate">
               {consultant.consultantCode || t('顾问设置', 'Consultant Profile')}
             </div>
           </div>
