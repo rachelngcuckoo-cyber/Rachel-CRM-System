@@ -1,12 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BookOpen,
-  Building2,
   CalendarClock,
   CheckCircle2,
   ClipboardList,
   Clock,
-  CreditCard,
   Edit3,
   MessageSquare,
   Phone,
@@ -29,7 +26,6 @@ import {
 import {
   addMonthsToDate,
   customerMatchesSubView,
-  extractBirthdayFromIC,
 } from '../utils/crmHelpers';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -61,11 +57,21 @@ const SEGMENTS: Array<'ALL' | CustomerSegment> = [
   'Corporate',
 ];
 
-const ID_TYPE_OPTIONS: Array<{ value: CustomerIdType; label: string }> = [
-  { value: 'Identity Card', label: 'Identity Card' },
-  { value: 'Passport', label: 'Passport' },
-  { value: 'Business SSM', label: 'Business Registration' },
-];
+// Infer a birthday from a Malaysian IC number, without uploading documents.
+function inferIcBirthday(value: string): string {
+  const raw = value.trim();
+  if (!/^(?:\d{12}|\d{6}-\d{2}-\d{4})$/.test(raw)) return '';
+  const digits = raw.replace(/-/g, '');
+  const yy = Number(digits.slice(0, 2));
+  const month = Number(digits.slice(2, 4));
+  const day = Number(digits.slice(4, 6));
+  const now = new Date();
+  let year = Math.floor(now.getFullYear() / 100) * 100 + yy;
+  if (year > now.getFullYear()) year -= 100;
+  const date = new Date(year, month - 1, day);
+  if (date > now || date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return '';
+  return `${year}-${digits.slice(2, 4)}-${digits.slice(4, 6)}`;
+}
 
 interface CustomerFormState {
   // Section 1: Order details (empty by default)
@@ -301,7 +307,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
       idType: customer.idType || '',
       idNumber: customer.idNumber || '',
       picName: customer.picName || '',
-      birthday: customer.birthday || '',
+      birthday: customer.birthday || (customer.segment !== 'Corporate' ? inferIcBirthday(customer.idNumber || '') : ''),
       phone: customer.phone || '',
       phone2: customer.phone2 || '',
       phone3: customer.phone3 || '',
@@ -327,46 +333,17 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
     setFormError('');
   };
 
-  const handleSelectIdType = (nextType: CustomerIdType) => {
-    setFormState((prev) => {
-      if (nextType === 'Identity Card') {
-        const detected = extractBirthdayFromIC(prev.idNumber);
-        return {
-          ...prev,
-          idType: nextType,
-          picName: '',
-          birthday: detected || prev.birthday,
-        };
-      }
-      if (nextType === 'Business SSM') {
-        return {
-          ...prev,
-          idType: nextType,
-          birthday: '',
-        };
-      }
-      // Passport
-      return {
-        ...prev,
-        idType: nextType,
-        picName: '',
-      };
-    });
-  };
-
   const handleIdNumberChange = (value: string) => {
     setFormState((prev) => {
-      if (prev.idType === 'Identity Card') {
-        const detected = extractBirthdayFromIC(value);
-        return {
-          ...prev,
-          idNumber: value,
-          birthday: detected,
-        };
-      }
+      const inferred = inferIcBirthday(value);
+      const previousInferred = inferIcBirthday(prev.idNumber);
+      const canAutoFill = !prev.birthday || prev.birthday === previousInferred;
       return {
         ...prev,
         idNumber: value,
+        birthday: prev.segment !== 'Corporate' && canAutoFill
+          ? inferred || ''
+          : prev.birthday,
       };
     });
   };
@@ -407,36 +384,23 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
     }
 
     const today = new Date().toISOString().slice(0, 10);
-    const resolvedBirthday =
-      formState.idType === 'Business SSM'
-        ? ''
-        : formState.idType === 'Identity Card'
-          ? extractBirthdayFromIC(formState.idNumber) || formState.birthday
-          : formState.birthday;
+    const resolvedBirthday = formState.birthday;
 
     const resolvedInstallationAddress = formState.installationAddress.trim();
     const resolvedBillingAddress = formState.sameAsResidential
       ? resolvedInstallationAddress
       : formState.address.trim();
 
-    const derivedSegment: CustomerSegment =
-      formState.idType === 'Business SSM'
-        ? 'Corporate'
-        : formState.idType === 'Identity Card' ||
-            formState.idType === 'Passport'
-          ? 'Individual'
-          : editingCustomer?.segment === 'Corporate'
-            ? 'Corporate'
-            : 'Individual';
+    const derivedSegment: CustomerSegment = formState.segment || editingCustomer?.segment || 'Individual';
 
     if (editingCustomer) {
       onUpdateCustomer({
         ...editingCustomer,
         name: formState.name.trim(),
-        idType: formState.idType || undefined,
+        idType: formState.idNumber.trim() === (editingCustomer.idNumber || '') ? editingCustomer.idType : undefined,
         idNumber: formState.idNumber.trim(),
         picName:
-          formState.idType === 'Business SSM' ? formState.picName.trim() : '',
+          formState.picName.trim(),
         phone: formState.phone.trim(),
         phone2: formState.phone2.trim(),
         phone3: formState.phone3.trim(),
@@ -462,10 +426,10 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
     const newCustomer: Customer = {
       id: newCustomerId,
       name: formState.name.trim(),
-      idType: formState.idType || undefined,
+      idType: undefined,
       idNumber: formState.idNumber.trim(),
       picName:
-        formState.idType === 'Business SSM' ? formState.picName.trim() : '',
+        formState.picName.trim(),
       phone: formState.phone.trim(),
       phone2: formState.phone2.trim(),
       phone3: formState.phone3.trim(),
@@ -1379,158 +1343,35 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                     />
                   </div>
 
-                  {/* Choose Identity Card / Passport / Business Registration */}
                   <div className="space-y-3">
                     <div>
-                      <span className="block text-xs font-medium text-slate-700 mb-1.5">
-                        {t(
-                          '证件 / 注册类型 (Identity Card / Passport / Business Registration)',
-                          'Identity Card / Passport / Business Registration'
-                        )}
-                      </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        {ID_TYPE_OPTIONS.map((opt) => {
-                          const active = formState.idType === opt.value;
-                          const Icon =
-                            opt.value === 'Identity Card'
-                              ? CreditCard
-                              : opt.value === 'Passport'
-                                ? BookOpen
-                                : Building2;
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() => handleSelectIdType(opt.value)}
-                              className={`inline-flex items-center justify-center gap-2 px-3 min-h-[42px] text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
-                                active
-                                  ? 'bg-blue-700 text-white border-blue-700 shadow-sm'
-                                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                              }`}
-                            >
-                              <Icon className="w-3.5 h-3.5 shrink-0" />
-                              <span>{opt.label}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                        Identity Card / Passport / Business Registration
+                      </label>
+                      <input type="text" value={formState.idNumber}
+                        onChange={(e) => handleIdNumberChange(e.target.value)}
+                        className="w-full min-h-[44px] px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors" />
                     </div>
-
-                    {formState.idType === 'Identity Card' && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                            {t('IC 号码', 'IC Number')}
-                          </label>
-                          <input
-                            type="text"
-                            value={formState.idNumber}
-                            onChange={(e) => handleIdNumberChange(e.target.value)}
-                            className="w-full min-h-[44px] px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors"
-                          />
-                        </div>
-                        <div>
-                          <div className="flex items-center justify-between gap-2 mb-1.5">
-                            <label className="text-xs font-medium text-slate-700">
-                              {t(
-                                '自动检测顾客生日 (YYMMDD)',
-                                'Auto-detected Birthday (YYMMDD)'
-                              )}
-                            </label>
-                            {formState.birthday && (
-                              <span className="text-[11px] font-medium text-emerald-700">
-                                {t('已识别', 'Detected')}
-                              </span>
-                            )}
-                          </div>
-                          <input
-                            type="date"
-                            value={formState.birthday}
-                            onChange={(e) =>
-                              setFormState({
-                                ...formState,
-                                birthday: e.target.value,
-                              })
-                            }
-                            className="w-full min-h-[44px] px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors"
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    {formState.idType === 'Passport' && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                            {t('Passport 号码', 'Passport Number')}
-                          </label>
-                          <input
-                            type="text"
-                            value={formState.idNumber}
-                            onChange={(e) => handleIdNumberChange(e.target.value)}
-                            className="w-full min-h-[44px] px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                            {t(
-                              '顾客生日 (Optional)',
-                              'Customer Birthday (Optional)'
-                            )}
-                          </label>
-                          <input
-                            type="date"
-                            value={formState.birthday}
-                            onChange={(e) =>
-                              setFormState({
-                                ...formState,
-                                birthday: e.target.value,
-                              })
-                            }
-                            className="w-full min-h-[44px] px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors"
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    {formState.idType === 'Business SSM' && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                            {t(
-                              'Business Registration 号码',
-                              'Business Registration Number'
-                            )}
-                          </label>
-                          <input
-                            type="text"
-                            value={formState.idNumber}
-                            onChange={(e) => handleIdNumberChange(e.target.value)}
-                            className="w-full min-h-[44px] px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                            PIC Name
-                          </label>
-                          <input
-                            type="text"
-                            value={formState.picName}
-                            onChange={(e) =>
-                              setFormState({
-                                ...formState,
-                                picName: e.target.value,
-                              })
-                            }
-                            className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors"
-                          />
-                        </div>
-                      </div>
-                    )}
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1.5">{t('顾客生日 (Optional)', 'Customer Birthday (Optional)')}</label>
+                      <input type="date" value={formState.birthday}
+                        onChange={(e) => setFormState({ ...formState, birthday: e.target.value })}
+                        className="w-full min-w-0 min-h-[44px] px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1.5">{t('顾客类型', 'Customer Type')}</label>
+                      <select value={formState.segment || 'Individual'} onChange={(e) => setFormState({ ...formState, segment: e.target.value as CustomerSegment })} className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg">
+                        <option value="Individual">Individual</option><option value="Corporate">Corporate</option>
+                      </select>
+                    </div>
+                    {(formState.segment === 'Corporate' || formState.picName) && <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1.5">PIC Name</label>
+                      <input type="text" value={formState.picName} onChange={(e) => setFormState({ ...formState, picName: e.target.value })} className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg" />
+                    </div>}
                   </div>
 
-                  {/* Phone numbers: 电话号码* | 电话号码2 | 电话号码3 | Office 号码 */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {/* Phone numbers: 电话号码* | 电话号码2 | Office 号码 */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div>
                       <label className="block text-xs font-medium text-slate-700 mb-1.5">
                         {t('电话号码', 'Phone Number')}{' '}
@@ -1555,19 +1396,6 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                         value={formState.phone2}
                         onChange={(e) =>
                           setFormState({ ...formState, phone2: e.target.value })
-                        }
-                        className="w-full min-h-[44px] px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                        {t('电话号码3', 'Phone 3')}
-                      </label>
-                      <input
-                        type="tel"
-                        value={formState.phone3}
-                        onChange={(e) =>
-                          setFormState({ ...formState, phone3: e.target.value })
                         }
                         className="w-full min-h-[44px] px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors"
                       />
@@ -1812,10 +1640,10 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
 
             <div className="flex-1 overflow-y-auto p-5 space-y-6">
               <div className="space-y-2.5 text-sm">
-                {detailCustomer.idType && (
+                {detailCustomer.idNumber && (
                   <div className="flex justify-between py-1.5 border-b border-slate-100 gap-4">
                     <span className="text-slate-500 shrink-0">
-                      {detailCustomer.idType}
+                      {t('证件号码', 'ID / Registration Number')}
                     </span>
                     <span className="font-mono text-slate-900 text-right">
                       {detailCustomer.idNumber || '-'}
