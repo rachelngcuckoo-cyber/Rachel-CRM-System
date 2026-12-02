@@ -133,6 +133,27 @@ export function getBirthdayTiming(
   return { state: 'passed', day: parsed.day, turningAge, diffDays };
 }
 
+export function serviceMonth(order: Order, refDate = new Date()): string {
+  if (!order.serviceScheduleConfigured) return (order.nextServiceDate || '').slice(0, 7);
+  const cycle = order.serviceCycleMonths;
+  const base = order.installDate || order.salesOrderNetDate || '';
+  if (![4, 6, 12].includes(cycle) || !/^\d{4}-\d{2}/.test(base) || order.installStatus === 'Non-Installed' || order.status === 'Cancelled') return '';
+  const start = Number(base.slice(0,4))*12 + Number(base.slice(5,7))-1;
+  const now = refDate.getFullYear()*12 + refDate.getMonth();
+  const offset = Math.max(1, Math.ceil((now-start)/cycle))*cycle;
+  if (order.planType === 'Outright' && (!order.freeServiceMonths || offset > order.freeServiceMonths)) return '';
+  const due = start + offset;
+  return `${Math.floor(due/12)}-${String(due%12+1).padStart(2,'0')}`;
+}
+export function formatServiceMonth(value: string): string {
+  if (!/^\d{4}-\d{2}/.test(value)) return '';
+  return new Date(Number(value.slice(0,4)), Number(value.slice(5,7))-1, 1).toLocaleDateString('en-GB', {month:'long',year:'numeric'});
+}
+export function packageExpiry(order: Pick<Order,'installDate'|'salesOrderNetDate'|'freeServiceMonths'>): string {
+  const base = order.installDate || order.salesOrderNetDate || '';
+  return base && order.freeServiceMonths ? formatServiceMonth(addMonthsToDate(base, order.freeServiceMonths)) : '';
+}
+
 export function isOrderServiceDueThisMonth(
   order: Order,
   refDate: Date
@@ -140,6 +161,7 @@ export function isOrderServiceDueThisMonth(
   if (order.status === 'Cancelled' || order.status === 'Contract Ended') {
     return false;
   }
+  if (order.serviceScheduleConfigured) return serviceMonth(order, refDate) === `${refDate.getFullYear()}-${String(refDate.getMonth()+1).padStart(2,'0')}`;
   if (order.status === 'Service Due') return true;
   const parsed = parseMonthDay(order.nextServiceDate);
   if (!parsed) return false;
@@ -153,6 +175,7 @@ export function isOrderObligationEndingOrEnded(
   order: Order,
   refDate: Date
 ): boolean {
+  if (order.planType === 'Outright') return false;
   if (order.status === 'Cancelled' || order.status === 'Contract Ended') {
     return false;
   }
@@ -170,6 +193,7 @@ export function isOrderContractEndingOrEnded(
   order: Order,
   refDate: Date
 ): boolean {
+  if (order.planType === 'Outright') return false;
   if (order.status === 'Cancelled') return false;
   if (order.status === 'Contract Ended') return true;
   const parsed = parseMonthDay(order.contractEndDate);
