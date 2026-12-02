@@ -35,8 +35,6 @@ const KANBAN_COLUMNS: Array<{
   status: OrderStatus;
   zhLabel: string;
 }> = [
-  { status: 'Pending', zhLabel: '待确认' },
-  { status: 'Processing', zhLabel: '进行中' },
   { status: 'Installed', zhLabel: '已完成 / 使用中' },
   { status: 'Service Due', zhLabel: '待跟进保养' },
   { status: 'Obligation Ended', zhLabel: 'Obligation 到期' },
