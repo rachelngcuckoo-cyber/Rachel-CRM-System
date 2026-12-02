@@ -26,236 +26,7 @@ interface SidebarMascotDollProps {
 
 type DollPose = 'front' | 'sideRight' | 'sideLeft' | 'back';
 
-interface DollSprites {
-  front: string;
-  sideRight: string;
-  sideLeft: string;
-  back: string;
-}
-
-const MASCOT_SPRITE_SRC =
-  '/assets/aistudio/ChatGPT_Image_Nov_27__2026__11_52_29_PM_808faf72.png';
-
-/**
- * Slices the 3-view turnaround sheet (Front / Side / Back) into transparent
- * cutout sprites using an edge-connected flood-fill so the doll's white/cream
- * face, socks, and accessories remain completely intact.
- */
-function extractDollSprites(img: HTMLImageElement): DollSprites | null {
-  const w = img.naturalWidth;
-  const h = img.naturalHeight;
-  if (!w || !h) return null;
-
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return null;
-
-  ctx.drawImage(img, 0, 0);
-  const fullData = ctx.getImageData(0, 0, w, h);
-  const data = fullData.data;
-
-  // Sample exterior background from top-left corner
-  const sampleIdx = (2 * w + 2) * 4;
-  const bgR = data[sampleIdx];
-  const bgG = data[sampleIdx + 1];
-  const bgB = data[sampleIdx + 2];
-
-  const colorDist = (idx: number) =>
-    Math.abs(data[idx] - bgR) +
-    Math.abs(data[idx + 1] - bgG) +
-    Math.abs(data[idx + 2] - bgB);
-
-  // Detect horizontal spans for the 3 poses
-  const hasForegroundCol = new Uint8Array(w);
-  for (let x = 0; x < w; x++) {
-    for (let y = 4; y < h - 4; y += 3) {
-      const idx = (y * w + x) * 4;
-      if (data[idx + 3] > 20 && colorDist(idx) > 32) {
-        hasForegroundCol[x] = 1;
-        break;
-      }
-    }
-  }
-
-  const spans: Array<[number, number]> = [];
-  let inSpan = false;
-  let spanStart = 0;
-  for (let x = 0; x < w; x++) {
-    if (hasForegroundCol[x] && !inSpan) {
-      inSpan = true;
-      spanStart = x;
-    } else if (!hasForegroundCol[x] && inSpan) {
-      inSpan = false;
-      if (x - spanStart > w * 0.08) {
-        spans.push([spanStart, x - 1]);
-      }
-    }
-  }
-  if (inSpan && w - 1 - spanStart > w * 0.08) {
-    spans.push([spanStart, w - 1]);
-  }
-
-  const resolvedSpans: Array<[number, number]> =
-    spans.length >= 3
-      ? [spans[0], spans[1], spans[2]]
-      : [
-          [0, Math.floor(w / 3) - 1],
-          [Math.floor(w / 3), Math.floor((2 * w) / 3) - 1],
-          [Math.floor((2 * w) / 3), w - 1],
-        ];
-
-  const extractPose = (
-    rawStartX: number,
-    rawEndX: number,
-    mirrorX = false
-  ): string => {
-    const pad = 10;
-    const x0 = Math.max(0, rawStartX - pad);
-    const x1 = Math.min(w - 1, rawEndX + pad);
-    const pw = x1 - x0 + 1;
-    const ph = h;
-
-    const poseCanvas = document.createElement('canvas');
-    poseCanvas.width = pw;
-    poseCanvas.height = ph;
-    const pCtx = poseCanvas.getContext('2d', { willReadFrequently: true });
-    if (!pCtx) return '';
-
-    pCtx.drawImage(canvas, x0, 0, pw, ph, 0, 0, pw, ph);
-    const imgData = pCtx.getImageData(0, 0, pw, ph);
-    const px = imgData.data;
-
-    // Edge-connected flood-fill to remove only exterior studio backdrop
-    const visited = new Uint8Array(pw * ph);
-    const queue = new Int32Array(pw * ph);
-    let head = 0;
-    let tail = 0;
-
-    const isBgPixel = (pIdx: number) => {
-      const i = pIdx * 4;
-      const r = px[i];
-      const g = px[i + 1];
-      const b = px[i + 2];
-      const dr = Math.abs(r - bgR);
-      const dg = Math.abs(g - bgG);
-      const db = Math.abs(b - bgB);
-      const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-      return dr <= 16 && dg <= 16 && db <= 16 && chroma <= 14;
-    };
-
-    const enqueue = (x: number, y: number) => {
-      const pIdx = y * pw + x;
-      if (visited[pIdx] || !isBgPixel(pIdx)) return;
-      visited[pIdx] = 1;
-      queue[tail++] = pIdx;
-    };
-
-    for (let x = 0; x < pw; x++) {
-      enqueue(x, 0);
-      enqueue(x, ph - 1);
-    }
-    for (let y = 0; y < ph; y++) {
-      enqueue(0, y);
-      enqueue(pw - 1, y);
-    }
-
-    while (head < tail) {
-      const curr = queue[head++];
-      const cx = curr % pw;
-      const cy = (curr - cx) / pw;
-      px[curr * 4 + 3] = 0;
-
-      if (cx > 0) enqueue(cx - 1, cy);
-      if (cx < pw - 1) enqueue(cx + 1, cy);
-      if (cy > 0) enqueue(cx, cy - 1);
-      if (cy < ph - 1) enqueue(cx, cy + 1);
-    }
-
-    // Soften anti-aliased fringe adjacent to transparent pixels
-    for (let y = 1; y < ph - 1; y++) {
-      for (let x = 1; x < pw - 1; x++) {
-        const pIdx = y * pw + x;
-        const i = pIdx * 4;
-        if (px[i + 3] === 0) continue;
-        const hasTransparentNeighbor =
-          px[(pIdx - 1) * 4 + 3] === 0 ||
-          px[(pIdx + 1) * 4 + 3] === 0 ||
-          px[(pIdx - pw) * 4 + 3] === 0 ||
-          px[(pIdx + pw) * 4 + 3] === 0;
-        if (hasTransparentNeighbor) {
-          const dist =
-            Math.abs(px[i] - bgR) +
-            Math.abs(px[i + 1] - bgG) +
-            Math.abs(px[i + 2] - bgB);
-          if (dist < 36) {
-            px[i + 3] = Math.max(0, Math.round(((dist - 12) / 24) * 255));
-          }
-        }
-      }
-    }
-
-    pCtx.putImageData(imgData, 0, 0);
-
-    // Find tight non-transparent bounding box
-    let minX = pw;
-    let maxX = 0;
-    let minY = ph;
-    let maxY = 0;
-    for (let y = 0; y < ph; y++) {
-      for (let x = 0; x < pw; x++) {
-        if (px[(y * pw + x) * 4 + 3] > 20) {
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
-        }
-      }
-    }
-
-    if (maxX <= minX || maxY <= minY) return '';
-
-    const cropW = maxX - minX + 1;
-    const cropH = maxY - minY + 1;
-    const outCanvas = document.createElement('canvas');
-    outCanvas.width = cropW;
-    outCanvas.height = cropH;
-    const oCtx = outCanvas.getContext('2d');
-    if (!oCtx) return '';
-
-    if (mirrorX) {
-      oCtx.translate(cropW, 0);
-      oCtx.scale(-1, 1);
-    }
-    oCtx.drawImage(
-      poseCanvas,
-      minX,
-      minY,
-      cropW,
-      cropH,
-      0,
-      0,
-      cropW,
-      cropH
-    );
-
-    return outCanvas.toDataURL('image/png');
-  };
-
-  const front = extractPose(resolvedSpans[0][0], resolvedSpans[0][1], false);
-  const sideRight = extractPose(resolvedSpans[1][0], resolvedSpans[1][1], false);
-  const sideLeft = extractPose(resolvedSpans[1][0], resolvedSpans[1][1], true);
-  const back = extractPose(resolvedSpans[2][0], resolvedSpans[2][1], false);
-
-  if (!front) return null;
-  return {
-    front,
-    sideRight: sideRight || front,
-    sideLeft: sideLeft || front,
-    back: back || front,
-  };
-}
+const MASCOT_SPRITE_SRC = new URL('../assets/images/hepi-mascot.png', import.meta.url).href;
 
 export const SidebarMascotDoll: React.FC<SidebarMascotDollProps> = ({
   birthdayCount = 0,
@@ -266,7 +37,6 @@ export const SidebarMascotDoll: React.FC<SidebarMascotDollProps> = ({
   onGoToSection,
 }) => {
   const { t } = useLanguage();
-  const [sprites, setSprites] = useState<DollSprites | null>(null);
   const [pose, setPose] = useState<DollPose>('front');
   const [walkX, setWalkX] = useState(0);
   const [isJumping, setIsJumping] = useState(false);
@@ -274,27 +44,6 @@ export const SidebarMascotDoll: React.FC<SidebarMascotDollProps> = ({
   const [bubbleText, setBubbleText] = useState<string | null>(null);
   const [messageIndex, setMessageIndex] = useState(0);
   const [alertModalOpen, setAlertModalOpen] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      if (cancelled) return;
-      try {
-        const extracted = extractDollSprites(img);
-        if (extracted && !cancelled) {
-          setSprites(extracted);
-        }
-      } catch {
-        // Ignore canvas errors and keep fallback CSS render
-      }
-    };
-    img.src = MASCOT_SPRITE_SRC;
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // Autonomous lively patrol & pose animation loop
   useEffect(() => {
@@ -375,7 +124,7 @@ export const SidebarMascotDoll: React.FC<SidebarMascotDollProps> = ({
     if (list.length === 0) {
       list.push(
         t('太棒了！重要跟进事项都已处理完成 ✨', 'All important follow-ups done! ✨'),
-        t('LUCKY BOY 祝你今天开单顺利！', 'LUCKY BOY wishes you great sales!'),
+        t('HEPI 祝你今天开单顺利！', 'HEPI wishes you great sales!'),
         t('点我转圈圈，好运天天来~', 'Tap me to spin for good luck!')
       );
     }
@@ -493,7 +242,7 @@ export const SidebarMascotDoll: React.FC<SidebarMascotDollProps> = ({
             <motion.button
               type="button"
               onClick={handleDollTap}
-              aria-label={t('点击与 LUCKY BOY 玩偶互动', 'Tap LUCKY BOY mascot')}
+              aria-label={t('点击与 HEPI 玩偶互动', 'Tap HEPI mascot')}
               title={t('点击玩偶旋转互动', 'Click to spin & interact')}
               whileHover={{ scale: 1.07 }}
               whileTap={{ scale: 0.94 }}
@@ -534,23 +283,12 @@ export const SidebarMascotDoll: React.FC<SidebarMascotDollProps> = ({
               }
               className="relative z-10 origin-bottom"
             >
-              {sprites ? (
-                <img
-                  src={sprites[pose]}
-                  alt="LUCKY BOY Doll"
-                  draggable={false}
-                  className="h-[88px] w-auto object-contain drop-shadow-sm select-none"
-                />
-              ) : (
-                <div className="h-[88px] w-[72px] overflow-hidden flex items-center justify-center">
-                  <img
-                    src={MASCOT_SPRITE_SRC}
-                    alt="LUCKY BOY Doll"
-                    draggable={false}
-                    className="h-[88px] max-w-none object-cover object-left mix-blend-multiply select-none"
-                  />
-                </div>
-              )}
+              <img
+                src={MASCOT_SPRITE_SRC}
+                alt="HEPI Doll"
+                draggable={false}
+                className="h-[88px] w-auto object-contain select-none"
+              />
             </motion.div>
 
             {/* Soft floor shadow */}
