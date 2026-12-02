@@ -466,10 +466,10 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
         <button
           type="button"
           onClick={clearAllFilters}
-          className={`text-left bg-white border rounded-xl p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+          className={`text-left bg-white border border-t-[3px] rounded-xl p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78121C] ${
             !hasActiveFilters
-              ? 'border-blue-600 ring-1 ring-blue-600/20'
-              : 'border-slate-200 hover:border-slate-300'
+              ? 'border-[#78121C] ring-1 ring-[#78121C]/20'
+              : 'border-slate-200 border-t-[#78121C] hover:border-slate-300'
           }`}
         >
           <div className="flex items-center justify-between text-slate-500">
@@ -478,7 +478,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
             </span>
             <ClipboardList className="w-4 h-4 text-slate-400" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900 font-mono tabular-nums">
+          <div className="mt-2 text-2xl font-bold text-[#78121C] tabular-nums">
             {orderKpis.totalOrders}
           </div>
           <div className="mt-1.5 text-xs text-slate-500 tabular-nums">
@@ -495,19 +495,19 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
               prev === 'pending_today' ? 'none' : 'pending_today'
             );
           }}
-          className={`text-left bg-white border rounded-xl p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+          className={`text-left bg-white border border-t-[3px] rounded-xl p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78121C] ${
             quickPreset === 'pending_today'
-              ? 'border-blue-600 ring-1 ring-blue-600/20'
-              : 'border-slate-200 hover:border-slate-300'
+              ? 'border-[#78121C] ring-1 ring-[#78121C]/20'
+              : 'border-slate-200 border-t-[#78121C] hover:border-slate-300'
           }`}
         >
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-xs font-medium">
               {t('今日待处理订单', 'Pending Today')}
             </span>
-            <Clock className="w-4 h-4 text-blue-600" />
+            <Clock className="w-4 h-4 text-[#78121C]" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900 font-mono tabular-nums">
+          <div className="mt-2 text-2xl font-bold text-[#78121C] tabular-nums">
             {orderKpis.pendingTodayTotal}
           </div>
           <div className="mt-1.5 text-xs text-slate-500 tabular-nums">
@@ -524,10 +524,10 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
               prev === 'due_this_month' ? 'none' : 'due_this_month'
             );
           }}
-          className={`text-left bg-white border rounded-xl p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+          className={`text-left bg-white border border-t-[3px] rounded-xl p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78121C] ${
             quickPreset === 'due_this_month'
               ? 'border-amber-600 ring-1 ring-amber-600/20'
-              : 'border-slate-200 hover:border-slate-300'
+              : 'border-slate-200 border-t-[#78121C] hover:border-slate-300'
           }`}
         >
           <div className="flex items-center justify-between text-slate-500">
@@ -536,7 +536,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
             </span>
             <CalendarClock className="w-4 h-4 text-amber-600" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900 font-mono tabular-nums">
+          <div className="mt-2 text-2xl font-bold text-[#78121C] tabular-nums">
             {orderKpis.dueThisMonthTotal}
           </div>
           <div className="mt-1.5 text-xs text-slate-500 tabular-nums">
@@ -554,10 +554,10 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
               prev === 'Installed' ? 'ALL' : 'Installed'
             );
           }}
-          className={`text-left bg-white border rounded-xl p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+          className={`text-left bg-white border border-t-[3px] rounded-xl p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78121C] ${
             statusFilter === 'Installed' && quickPreset === 'none'
               ? 'border-emerald-600 ring-1 ring-emerald-600/20'
-              : 'border-slate-200 hover:border-slate-300'
+              : 'border-slate-200 border-t-[#78121C] hover:border-slate-300'
           }`}
         >
           <div className="flex items-center justify-between text-slate-500">
@@ -566,7 +566,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
             </span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900 font-mono tabular-nums">
+          <div className="mt-2 text-2xl font-bold text-[#78121C] tabular-nums">
             {orderKpis.installedCount}
           </div>
           <div className="mt-1.5 text-xs text-slate-500 tabular-nums">
@@ -590,7 +590,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                 'Search order ID, name, phone, serial no, status...'
               )}
               aria-label={t('搜索订单', 'Search orders')}
-              className="w-full min-h-[44px] pl-10 pr-3 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+              className="w-full min-h-[44px] pl-10 pr-3 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#78121C] focus:border-[#78121C]"
             />
           </div>
 
@@ -620,7 +620,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                 onClick={() => setViewMode('list')}
                 className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   viewMode === 'list'
-                    ? 'bg-white text-slate-900 shadow-sm'
+                    ? 'bg-[#78121C] text-white shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -632,7 +632,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                 onClick={() => setViewMode('kanban')}
                 className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   viewMode === 'kanban'
-                    ? 'bg-white text-slate-900 shadow-sm'
+                    ? 'bg-[#78121C] text-white shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -663,7 +663,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                     | 'contractEndDate'
                 )
               }
-              className="min-h-[40px] px-2.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="min-h-[40px] px-2.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#78121C]"
             >
               <option value="orderDate">{t('下单日期', 'Order Date')}</option>
               <option value="nextServiceDate">
@@ -683,7 +683,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                 aria-label={t('开始日期', 'Start Date')}
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="min-h-[40px] px-2.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="min-h-[40px] px-2.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#78121C]"
               />
               <span className="text-xs text-slate-400">{t('至', 'to')}</span>
               <input
@@ -691,7 +691,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                 aria-label={t('结束日期', 'End Date')}
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="min-h-[40px] px-2.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="min-h-[40px] px-2.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#78121C]"
               />
             </div>
           </div>
@@ -722,7 +722,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="inline-flex items-center gap-1 px-2.5 min-h-[36px] text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-2.5 min-h-[36px] text-xs font-medium text-[#78121C] bg-[#F9EFF0] hover:bg-[#F1DDE0] rounded-md transition-colors whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>{t('重置筛选', 'Reset')}</span>
@@ -742,7 +742,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                   onClick={() => setStatusFilter(st)}
                   className={`px-3 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                     active
-                      ? 'bg-white text-slate-900 shadow-sm'
+                      ? 'bg-[#78121C] text-white shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -770,7 +770,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
             <button
               type="button"
               onClick={onOpenAddModal}
-              className="mt-4 inline-flex items-center gap-2 px-4 min-h-[44px] text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors"
+              className="mt-4 inline-flex items-center gap-2 px-4 min-h-[44px] text-sm font-medium text-white bg-[#78121C] hover:bg-[#5E0D15] rounded-lg transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>{t('新增订单', 'Add Order')}</span>
@@ -802,7 +802,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
           <button
             type="button"
             onClick={onOpenAddModal}
-            className="mt-4 inline-flex items-center gap-2 px-4 min-h-[44px] text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors"
+            className="mt-4 inline-flex items-center gap-2 px-4 min-h-[44px] text-sm font-medium text-white bg-[#78121C] hover:bg-[#5E0D15] rounded-lg transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>{t('新增订单', 'Add Order')}</span>
@@ -815,7 +815,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-500">
+                  <tr className="border-b border-slate-200 bg-[#78121C] text-xs font-medium text-white">
                     <th className="py-3 px-4">
                       {t('订单编号 / 下单日', 'Order ID / Date')}
                     </th>
@@ -916,7 +916,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                                   status: e.target.value as OrderStatus,
                                 })
                               }
-                              className={`text-xs font-medium bg-transparent border border-slate-200 rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-600 ${meta.textColor}`}
+                              className={`text-xs font-medium bg-transparent border border-slate-200 rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-[#78121C] ${meta.textColor}`}
                             >
                               {ORDER_STATUS_OPTIONS.map((opt) => (
                                 <option key={opt} value={opt}>
@@ -964,7 +964,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                                   `发送订单 ${order.id} 提醒`,
                                   `Send notice for order ${order.id}`
                                 )}
-                                className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-blue-700 hover:bg-blue-50 transition-colors"
+                                className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[#78121C] hover:bg-[#F9EFF0] transition-colors"
                               >
                                 <MessageSquare className="w-4 h-4" />
                               </button>
@@ -1092,7 +1092,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                                 order.id
                               )
                             }
-                            className="inline-flex items-center gap-1 px-3 min-h-[40px] text-xs font-medium text-blue-700 bg-blue-50 rounded-lg"
+                            className="inline-flex items-center gap-1 px-3 min-h-[40px] text-xs font-medium text-[#78121C] bg-[#F9EFF0] rounded-lg"
                           >
                             <MessageSquare className="w-3.5 h-3.5" />
                             <span>{t('通知', 'Notify')}</span>
@@ -1197,7 +1197,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                     onChange={(e) =>
                       setFormState({ ...formState, customerId: e.target.value })
                     }
-                    className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                   >
                     {customers.length === 0 && (
                       <option value="">
@@ -1227,7 +1227,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                         status: e.target.value as OrderStatus,
                       })
                     }
-                    className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                   >
                     {ORDER_STATUS_OPTIONS.map((opt) => (
                       <option key={opt} value={opt}>
@@ -1253,7 +1253,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                         productName: e.target.value,
                       })
                     }
-                    className="w-full min-h-[44px] px-3 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] px-3 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                   />
                 </div>
                 <div>
@@ -1269,7 +1269,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                         productSerialNumber: e.target.value,
                       })
                     }
-                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                   />
                 </div>
                 <div>
@@ -1285,7 +1285,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                         promotionCode: e.target.value,
                       })
                     }
-                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                   />
                 </div>
               </div>
@@ -1312,7 +1312,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                             : '',
                       });
                     }}
-                    className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                   >
                     <option value="">-</option>
                     <option value="Installed">Installed</option>
@@ -1332,7 +1332,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                         planType: e.target.value as OrderPlanType,
                       })
                     }
-                    className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                   >
                     <option value="Rental">Rental</option>
                     <option value="Outright">Outright</option>
@@ -1355,7 +1355,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                         monthlyFee: Number(e.target.value) || 0,
                       })
                     }
-                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                   />
                 </div>
               </div>
@@ -1375,7 +1375,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                         orderDate: e.target.value || formState.orderDate,
                       })
                     }
-                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                   />
                 </div>
                 <div>
@@ -1400,7 +1400,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                     }
                     className={`w-full min-h-[44px] px-3 text-sm font-mono border rounded-lg focus:outline-none ${
                       formState.installStatus === 'Installed'
-                        ? 'bg-white border-slate-300 text-slate-900 focus:ring-2 focus:ring-blue-600'
+                        ? 'bg-white border-slate-300 text-slate-900 focus:ring-2 focus:ring-[#78121C]'
                         : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
                     }`}
                   />
@@ -1421,7 +1421,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                           : undefined,
                       })
                     }
-                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                   />
                 </div>
                 <div>
@@ -1440,7 +1440,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                           : undefined,
                       })
                     }
-                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                   />
                 </div>
               </div>
@@ -1459,7 +1459,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                         nextServiceDate: e.target.value,
                       })
                     }
-                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                   />
                 </div>
                 <div>
@@ -1475,7 +1475,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                         obligationEndDate: e.target.value,
                       })
                     }
-                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                   />
                 </div>
                 <div>
@@ -1491,7 +1491,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                         contractEndDate: e.target.value,
                       })
                     }
-                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                   />
                 </div>
               </div>
@@ -1509,7 +1509,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                       trackingNote: e.target.value,
                     })
                   }
-                  className="w-full p-3 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-full p-3 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                 />
               </div>
 
@@ -1523,7 +1523,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 min-h-[44px] text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg"
+                  className="px-5 min-h-[44px] text-sm font-medium text-white bg-[#78121C] hover:bg-[#5E0D15] rounded-lg"
                 >
                   {editingOrder
                     ? t('保存订单', 'Save Order')
