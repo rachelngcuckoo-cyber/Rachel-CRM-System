@@ -53,6 +53,7 @@ export interface Customer {
   phone3?: string;
   officePhone?: string;
   email: string;
+  birthdayReminderNotified?: Record<string, string>;
   birthday: string; // YYYY-MM-DD
   address: string; // Residential Address
   installationAddress?: string;
@@ -80,6 +81,7 @@ export interface Order {
   orderDate: string; // YYYY-MM-DD
   installDate: string; // YYYY-MM-DD
   serviceCycleMonths: number;
+  serviceReminderNotified?: Record<string, string>;
   nextServiceDate: string; // YYYY-MM-DD
   obligationEndDate: string; // YYYY-MM-DD
   contractEndDate: string; // YYYY-MM-DD
