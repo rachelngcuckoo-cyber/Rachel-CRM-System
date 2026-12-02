@@ -130,7 +130,7 @@ interface CustomerFormState {
 
 function createEmptyForm(): CustomerFormState {
   return {
-    installStatus: '',
+    installStatus: 'Installed',
     orderNumber: '',
     productModel: '',
     productSerialNumber: '',
@@ -170,8 +170,6 @@ const SUB_VIEW_TABS: Array<{
   enLabel: string;
 }> = [
   { id: 'all', zhLabel: '所有顾客', enLabel: 'All Customers' },
-  { id: 'non_installed', zhLabel: '未安装', enLabel: 'Non-Installed' },
-  { id: 'installed', zhLabel: '已安装', enLabel: 'Installed' },
   {
     id: 'obligation_ended',
     zhLabel: 'Obligation Period 到期顾客',
@@ -244,7 +242,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
   ]);
 
   const hasPendingOrderPreview =
-    Boolean(formState.installStatus) ||
+    
     formState.orderNumber.trim() !== '' ||
     formState.productModel.trim() !== '' ||
     formState.productSerialNumber.trim() !== '' ||
@@ -477,7 +475,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
     };
 
     const hasOrderDetails =
-      Boolean(formState.installStatus) ||
+      
       formState.orderNumber.trim() !== '' ||
       formState.productModel.trim() !== '' ||
       formState.productSerialNumber.trim() !== '' ||
@@ -1081,58 +1079,14 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                           </h3>
                           <p className="text-[11px] text-slate-500">
                             {t(
-                              '选择安装状态后录入产品与合约周期',
-                              'Select installation status, product, and contract terms'
+                              '录入产品资料及保养周期',
+                              'Enter product details and service cycle'
                             )}
                           </p>
                         </div>
                       </div>
 
-                      <div
-                        role="group"
-                        aria-label="Install Status"
-                        className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg self-start sm:self-auto"
-                      >
-                        {(
-                          ['Installed', 'Non-Installed'] as OrderInstallStatus[]
-                        ).map((opt) => {
-                          const active = formState.installStatus === opt;
-                          return (
-                            <button
-                              key={opt}
-                              type="button"
-                              onClick={() =>
-                                setFormState((prev) => {
-                                  const nextStatus =
-                                    prev.installStatus === opt ? '' : opt;
-                                  return {
-                                    ...prev,
-                                    installStatus: nextStatus,
-                                    salesOrderNetDate:
-                                      nextStatus === 'Installed'
-                                        ? prev.salesOrderNetDate
-                                        : '',
-                                  };
-                                })
-                              }
-                              className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                                active
-                                  ? opt === 'Installed'
-                                    ? 'bg-emerald-600 text-white shadow-sm'
-                                    : 'bg-blue-700 text-white shadow-sm'
-                                  : 'text-slate-600 hover:text-slate-900'
-                              }`}
-                            >
-                              {opt === 'Installed' ? (
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                              ) : (
-                                <Clock className="w-3.5 h-3.5" />
-                              )}
-                              <span>{opt}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
+
                     </div>
 
                     {/* Row 1: Order Number | Product Model | Promotion Code (Optional) */}
@@ -1223,7 +1177,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                         </label>
                         <input
                           type="date"
-                          disabled={formState.installStatus !== 'Installed'}
+                          
                           value={formState.salesOrderNetDate}
                           onChange={(e) =>
                             setFormState({
@@ -1237,14 +1191,6 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                               : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
                           }`}
                         />
-                        {formState.installStatus !== 'Installed' && (
-                          <p className="text-[11px] text-slate-400 mt-1">
-                            {t(
-                              '选择 Installed 后可填写',
-                              'Enabled when Installed is selected'
-                            )}
-                          </p>
-                        )}
                       </div>
 
                     </div>
@@ -1645,10 +1591,10 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                     : hasPendingOrderPreview
                       ? t(
                           `保存时将同步创建订单（${
-                            formState.installStatus || 'Pending'
+                            'Installed'
                           }）`,
                           `Will also create linked order (${
-                            formState.installStatus || 'Pending'
+                            'Installed'
                           })`
                         )
                       : t(
