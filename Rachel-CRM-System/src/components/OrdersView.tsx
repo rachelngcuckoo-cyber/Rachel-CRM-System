@@ -56,8 +56,6 @@ interface OrdersViewProps {
 
 const STATUS_FILTERS: Array<'ALL' | OrderStatus> = [
   'ALL',
-  'Pending',
-  'Processing',
   'Installed',
   'Service Due',
   'Obligation Ended',
@@ -111,7 +109,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
 
   const [formState, setFormState] = useState<Omit<Order, 'id'>>({
     customerId: customers[0]?.id || '',
-    installStatus: undefined,
+    installStatus: 'Installed',
     productName: '',
     productSerialNumber: '',
     promotionCode: '',
@@ -128,7 +126,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
     nextServiceDate: '',
     obligationEndDate: '',
     contractEndDate: '',
-    status: 'Processing',
+    status: 'Installed',
     trackingNote: '',
   });
 
@@ -370,7 +368,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
     onCloseAddModal();
     setFormState({
       customerId: customers[0]?.id || '',
-      installStatus: undefined,
+      installStatus: 'Installed',
       productName: '',
       productSerialNumber: '',
       promotionCode: '',
@@ -387,7 +385,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
       nextServiceDate: '',
       obligationEndDate: '',
       contractEndDate: '',
-      status: 'Processing',
+      status: 'Installed',
       trackingNote: '',
     });
     setFormError('');
@@ -408,9 +406,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
 
     const today = new Date().toISOString().slice(0, 10);
     const effectiveNetDate =
-      formState.installStatus === 'Installed'
-        ? formState.salesOrderNetDate || ''
-        : '';
+      formState.salesOrderNetDate || '';
     const baseDate =
       effectiveNetDate ||
       formState.salesOrderKeyInDate ||
@@ -435,6 +431,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
     const payload = {
       ...editingOrder,
       ...formState,
+      installStatus: editingOrder ? editingOrder.installStatus : 'Installed' as const,
       installDate: effectiveNetDate || formState.installDate,
       nextServiceDate: effectiveNetDate && formState.serviceCycleMonths>0 ? addMonthsToDate(effectiveNetDate,formState.serviceCycleMonths) : '',
       monthlyFee: formState.planType === 'Outright' ? 0 : formState.monthlyFee,
@@ -476,7 +473,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Quick Business KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
         <button
           type="button"
           onClick={clearAllFilters}
@@ -501,34 +498,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
           </div>
         </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            setStatusFilter('ALL');
-            setQuickPreset((prev) =>
-              prev === 'pending_today' ? 'none' : 'pending_today'
-            );
-          }}
-          className={`text-left bg-white border border-t-[3px] rounded-xl p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78121C] ${
-            quickPreset === 'pending_today'
-              ? 'border-[#78121C] ring-1 ring-[#78121C]/20'
-              : 'border-slate-200 border-t-[#78121C] hover:border-slate-300'
-          }`}
-        >
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-medium">
-              {t('今日待处理订单', 'Pending Today')}
-            </span>
-            <Clock className="w-4 h-4 text-[#78121C]" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-[#78121C] tabular-nums">
-            {orderKpis.pendingTodayTotal}
-          </div>
-          <div className="mt-1.5 text-xs text-slate-500 tabular-nums">
-            {t('待确认', 'Pending')} {orderKpis.pendingCount} ·{' '}
-            {t('进行中', 'Processing')} {orderKpis.processingCount}
-          </div>
-        </button>
+
 
         <button
           type="button"
@@ -1305,34 +1275,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                    {t(
-                      '安装状态 (Installed / Non-Installed)',
-                      'Install Status'
-                    )}
-                  </label>
-                  <select
-                    value={formState.installStatus || ''}
-                    onChange={(e) => {
-                      const nextInstall =
-                        (e.target.value as OrderInstallStatus) || undefined;
-                      setFormState({
-                        ...formState,
-                        installStatus: nextInstall,
-                        salesOrderNetDate:
-                          nextInstall === 'Installed'
-                            ? formState.salesOrderNetDate
-                            : '',
-                      });
-                    }}
-                    className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
-                  >
-                    <option value="">-</option>
-                    <option value="Installed">Installed</option>
-                    <option value="Non-Installed">Non-Installed</option>
-                  </select>
-                </div>
+
 
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1.5">
@@ -1404,7 +1347,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                   </label>
                   <input
                     type="date"
-                    disabled={formState.installStatus !== 'Installed'}
+                    
                     value={formState.salesOrderNetDate || ''}
                     onChange={(e) =>
                       setFormState({
