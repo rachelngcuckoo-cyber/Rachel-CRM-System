@@ -1,3 +1,4 @@
+import { serviceMonth, formatServiceMonth } from "./utils/crmHelpers";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CRMBackupPayload,
@@ -147,7 +148,8 @@ function CRMAppContent() {
     }
   }, [systemState]);
 
-  const referenceDate = useMemo(() => new Date(), []);
+  const [referenceDate, setReferenceDate] = useState(() => new Date());
+  useEffect(() => { const timer = window.setInterval(() => { const now = new Date(); setReferenceDate(prev => prev.toDateString() === now.toDateString() ? prev : now); }, 60000); return () => window.clearInterval(timer); }, []);
 
   const birthdayCount = useMemo(() => {
     const month = referenceDate.getMonth() + 1;
@@ -231,8 +233,8 @@ function CRMAppContent() {
           category: 'service',
           title: `${custLabel} · ${o.productName}`,
           subtitle: t(
-            `本月保养到期 (${o.nextServiceDate || '本月'}) · 订单 ${o.id}`,
-            `Service due (${o.nextServiceDate || 'this month'}) · Order ${o.id}`
+            `本月保养到期 (${formatServiceMonth(serviceMonth(o, referenceDate)) || '本月'}) · 订单 ${o.id}`,
+            `Service due (${formatServiceMonth(serviceMonth(o, referenceDate)) || 'this month'}) · Order ${o.id}`
           ),
           targetSection: 'home',
           customer: cust,
