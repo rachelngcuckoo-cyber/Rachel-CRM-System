@@ -1,3 +1,4 @@
+import { serviceMonth, formatServiceMonth } from "../utils/crmHelpers";
 import React, { useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -350,7 +351,7 @@ export const OrderKanbanBoard: React.FC<OrderKanbanBoardProps> = ({
                           </div>
                           <div>
                             {t('保养：', 'Service: ')}
-                            {order.nextServiceDate || '-'}
+                            {formatServiceMonth(serviceMonth(order)) || '-'}
                           </div>
                           <div>
                             Obligation：{order.obligationEndDate || '-'} ·{' '}
