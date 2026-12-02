@@ -320,7 +320,7 @@ function CRMAppContent() {
     setSystemState((prev) => ({
       ...prev,
       customers: prev.customers.map((c) =>
-        c.id === updated.id ? updated : c
+        c.id === updated.id ? { ...c, ...updated } : c
       ),
     }));
     notify(
@@ -350,7 +350,7 @@ function CRMAppContent() {
   const handleUpdateOrder = (updated: Order) => {
     setSystemState((prev) => ({
       ...prev,
-      orders: prev.orders.map((o) => (o.id === updated.id ? updated : o)),
+      orders: prev.orders.map((o) => (o.id === updated.id ? { ...o, ...updated } : o)),
     }));
     notify(t(`已更新订单 ${updated.id}`, `Updated order ${updated.id}`));
   };
@@ -466,12 +466,24 @@ function CRMAppContent() {
   );
 
   const handleToggleBackgroundReminder = useCallback(
-    (orderId: string, kind: 'obligation' | 'contract', toBackground: boolean) => {
+    (targetId: string, kind: 'birthday' | 'service' | 'obligation' | 'contract', toBackground: boolean, occurrence?: string) => {
       const timestamp = toBackground ? new Date().toISOString() : '';
       setSystemState((prev) => ({
         ...prev,
+        customers: kind === 'birthday' && occurrence ? prev.customers.map(c => {
+          if (c.id !== targetId) return c;
+          const records = { ...c.birthdayReminderNotified };
+          if (toBackground) records[occurrence] = timestamp; else delete records[occurrence];
+          return { ...c, birthdayReminderNotified: records };
+        }) : prev.customers,
         orders: prev.orders.map((o) => {
-          if (o.id !== orderId) return o;
+          if (kind === 'birthday' || o.id !== targetId) return o;
+          if (kind === 'service') {
+            if (!occurrence) return o;
+            const records = { ...o.serviceReminderNotified };
+            if (toBackground) records[occurrence] = timestamp; else delete records[occurrence];
+            return { ...o, serviceReminderNotified: records };
+          }
           if (kind === 'obligation') {
             return { ...o, obligationNotifiedAt: timestamp };
           }
