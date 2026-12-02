@@ -1,3 +1,4 @@
+import { formatServiceMonth } from "../utils/crmHelpers";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Building2,
@@ -96,6 +97,10 @@ interface CustomerFormState {
   promotionCode: string;
   salesOrderKeyInDate: string;
   salesOrderNetDate: string;
+  purchaseType: string;
+  monthlyRental: string;
+  serviceCycle: string;
+  freeService: string;
   obligationMonths: string;
   contractMonths: string;
 
@@ -132,6 +137,7 @@ function createEmptyForm(): CustomerFormState {
     promotionCode: '',
     salesOrderKeyInDate: '',
     salesOrderNetDate: '',
+    purchaseType: '', monthlyRental: '', serviceCycle: '', freeService: '',
     obligationMonths: '',
     contractMonths: '',
 
@@ -246,7 +252,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
     formState.salesOrderKeyInDate !== '' ||
     formState.salesOrderNetDate !== '' ||
     formState.obligationMonths !== '' ||
-    formState.contractMonths !== '';
+    formState.contractMonths !== '' || Boolean(formState.purchaseType) || formState.serviceCycle !== '';
 
   useEffect(() => {
     if (!focusedCustomerId) return;
@@ -479,10 +485,11 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
       formState.salesOrderKeyInDate !== '' ||
       formState.salesOrderNetDate !== '' ||
       formState.obligationMonths !== '' ||
-      formState.contractMonths !== '';
+      formState.contractMonths !== '' || Boolean(formState.purchaseType) || formState.serviceCycle !== '';
 
     let initialOrder: Order | undefined;
     if (hasOrderDetails) {
+      if (!formState.purchaseType || formState.serviceCycle === "" || (formState.purchaseType === "Outright" && formState.serviceCycle !== "0" && !(Number(formState.freeService)>0))) { window.alert("Select Purchase Type, Service Cycle and applicable Free Service Period."); return; }
       const effectiveNetDate =
         formState.installStatus === 'Installed'
           ? formState.salesOrderNetDate
@@ -500,7 +507,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
         baseDate && Number.isFinite(ctrMonthsNum) && ctrMonthsNum > 0
           ? addMonthsToDate(baseDate, ctrMonthsNum)
           : '';
-      const nextServiceDate = baseDate ? addMonthsToDate(baseDate, 4) : '';
+      const nextServiceDate = effectiveNetDate && Number(formState.serviceCycle)>0 ? addMonthsToDate(effectiveNetDate, Number(formState.serviceCycle)) : ''; 
 
       const orderId =
         formState.orderNumber.trim() ||
@@ -517,22 +524,24 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
         salesOrderKeyInDate: formState.salesOrderKeyInDate,
         salesOrderNetDate: effectiveNetDate,
         obligationMonths:
-          Number.isFinite(oblMonthsNum) && oblMonthsNum > 0
+          formState.purchaseType !== 'Outright' && Number.isFinite(oblMonthsNum) && oblMonthsNum > 0
             ? oblMonthsNum
             : undefined,
         contractMonths:
-          Number.isFinite(ctrMonthsNum) && ctrMonthsNum > 0
+          formState.purchaseType !== 'Outright' && Number.isFinite(ctrMonthsNum) && ctrMonthsNum > 0
             ? ctrMonthsNum
             : undefined,
-        planType: 'Rental',
-        monthlyFee: 0,
+        planType: formState.purchaseType === 'Outright' ? 'Outright' : 'Rental',
+        monthlyFee: formState.purchaseType === 'Rental' ? Number(formState.monthlyRental)||0 : 0,
+        freeServiceMonths: formState.purchaseType === 'Outright' ? Number(formState.freeService)||undefined : undefined,
         orderDate: formState.salesOrderKeyInDate || today,
         installDate:
           formState.installStatus === 'Installed' ? effectiveNetDate || '' : '',
-        serviceCycleMonths: 4,
+        serviceCycleMonths: Number(formState.serviceCycle),
+        serviceScheduleConfigured: true,
         nextServiceDate,
-        obligationEndDate,
-        contractEndDate,
+        obligationEndDate: formState.purchaseType === 'Outright' ? '' : obligationEndDate,
+        contractEndDate: formState.purchaseType === 'Outright' ? '' : contractEndDate,
         status:
           formState.installStatus === 'Installed' ? 'Installed' : 'Pending',
         trackingNote: formState.promotionCode.trim()
@@ -1240,7 +1249,11 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
 
                     </div>
 
-                    {/* Row 3: Obligation Months | Contract Months */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4"><div><label className="block text-xs font-medium mb-1.5">Purchase Type</label><select className="w-full min-h-[44px] px-3 text-sm border border-slate-300 rounded-lg bg-white" value={formState.purchaseType} onChange={e=>setFormState(p=>({...p,purchaseType:e.target.value}))}><option value="">Select Purchase Type</option><option>Outright</option><option>Rental</option></select></div><div><label className="block text-xs font-medium mb-1.5">Service Cycle</label><select className="w-full min-h-[44px] px-3 text-sm border border-slate-300 rounded-lg bg-white" value={formState.serviceCycle} onChange={e => setFormState(p=>({...p,serviceCycle:e.target.value}))}><option value="">Select Service Cycle</option><option value="4">Every 4 Months</option><option value="6">Every 6 Months</option><option value="12">Every 12 Months</option><option value="0">Not Applicable</option></select></div>
+{formState.purchaseType === 'Rental' && <div><label>Monthly Rental (RM)</label><input type="number" min="0" step="0.01" className="w-full min-h-[44px] px-3 text-sm border border-slate-300 rounded-lg bg-white" value={formState.monthlyRental} onChange={e=>setFormState(p=>({...p,monthlyRental:e.target.value}))}/></div>}
+{formState.purchaseType === 'Outright' && <div><label>Free Service Period (Months)</label><div className="flex gap-2 my-2">{['12','24','36','60'].map(n=><button type="button" key={n} className="border rounded px-2 py-1" onClick={()=>setFormState(p=>({...p,freeService:n}))}>{n}m</button>)}</div><input type="number" min="0" className="w-full min-h-[44px] px-3 text-sm border border-slate-300 rounded-lg bg-white" value={formState.freeService} onChange={e=>setFormState(p=>({...p,freeService:e.target.value}))}/><p>Expiry: {formatServiceMonth(addMonthsToDate(formState.salesOrderNetDate,Number(formState.freeService))) || '—'}</p></div>}</div>
+{formState.purchaseType !== 'Outright' && <>
+{/* Row 3: Obligation Months | Contract Months */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
@@ -1353,6 +1366,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                         )}
                       </div>
                     )}
+</>}
                   </section>
                 )}
 
