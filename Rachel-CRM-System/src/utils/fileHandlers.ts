@@ -36,6 +36,7 @@ export function exportCustomersFile(
     Birthday: c.birthday,
     ResidentialAddress: c.address,
     InstallationAddress: c.installationAddress || '',
+    InstallationState: c.installationState || '',
     EmergencyContactName: c.emergencyContactName || '',
     EmergencyContactNumber: c.emergencyContactNumber || '',
     EmergencyContactRelationship: c.emergencyContactRelationship || '',
@@ -73,6 +74,8 @@ export function exportOrdersFile(orders: Order[], format: 'xlsx' | 'csv'): void 
     OrderDate: o.orderDate,
     InstallDate: o.installDate,
     ServiceCycleMonths: o.serviceCycleMonths,
+    FreeServiceMonths: o.freeServiceMonths ?? '',
+    ServiceScheduleConfigured: o.serviceScheduleConfigured ?? '',
     NextServiceDate: o.nextServiceDate,
     ObligationEndDate: o.obligationEndDate,
     ContractEndDate: o.contractEndDate,
@@ -112,6 +115,7 @@ export function exportCombinedExcelWorkbook(
     Birthday: c.birthday,
     ResidentialAddress: c.address,
     InstallationAddress: c.installationAddress || '',
+    InstallationState: c.installationState || '',
     EmergencyContactName: c.emergencyContactName || '',
     EmergencyContactNumber: c.emergencyContactNumber || '',
     EmergencyContactRelationship: c.emergencyContactRelationship || '',
@@ -136,6 +140,8 @@ export function exportCombinedExcelWorkbook(
     OrderDate: o.orderDate,
     InstallDate: o.installDate,
     ServiceCycleMonths: o.serviceCycleMonths,
+    FreeServiceMonths: o.freeServiceMonths ?? '',
+    ServiceScheduleConfigured: o.serviceScheduleConfigured ?? '',
     NextServiceDate: o.nextServiceDate,
     ObligationEndDate: o.obligationEndDate,
     ContractEndDate: o.contractEndDate,
@@ -172,6 +178,7 @@ export function downloadImportSampleExcel(target: 'customers' | 'orders'): void 
         Email: 'xiaohua@example.com',
         Birthday: '1992-11-26',
         Address: 'Kuala Lumpur · Bangsar',
+        InstallationState: 'Kuala Lumpur',
         Segment: 'Individual',
         Notes: '新导入示例客户',
         CreatedAt: formatDateTag(),
@@ -189,7 +196,7 @@ export function downloadImportSampleExcel(target: 'customers' | 'orders'): void 
     const sample = [
       {
         OrderID: 'ORD-2026-901',
-        CustomerID: 'CUST-1001',
+        CustomerID: 'CUST-2001',
         ProductName: 'King Top 2.0 净水器',
         PlanType: 'Rental',
         MonthlyFee: 68,
@@ -199,7 +206,9 @@ export function downloadImportSampleExcel(target: 'customers' | 'orders'): void 
         NextServiceDate: '2027-03-25',
         ObligationEndDate: '2029-11-25',
         ContractEndDate: '2031-11-25',
-        Status: 'Processing',
+        Status: 'Installed',
+        FreeServiceMonths: '',
+        ServiceScheduleConfigured: true,
         TrackingNote: '示例导入订单',
       },
     ];
@@ -310,7 +319,7 @@ export async function parseSpreadsheetCustomers(
 
     const id =
       getField(row, ['ID', 'CustomerID', '编号', '顾客编号']) ||
-      `CUST-${Date.now().toString().slice(-4)}${idx}`;
+      `CUST-${crypto.randomUUID()}`;
 
     const rawIdType = getField(row, ['IDType', '证件类型']).toLowerCase();
     const idType = rawIdType.includes('passport')
@@ -343,6 +352,7 @@ export async function parseSpreadsheetCustomers(
         '地区',
       ]),
       installationAddress: getField(row, ['InstallationAddress', '安装地址']),
+      installationState: getField(row, ['InstallationState', '安装地区']),
       emergencyContactName: getField(row, [
         'EmergencyContactName',
         '紧急联系人',
@@ -365,6 +375,7 @@ export async function parseSpreadsheetCustomers(
     });
   });
 
+  if (new Set(result.map(r => r.id)).size !== result.length) throw new Error('Duplicate IDs in import file');
   return result;
 }
 
@@ -400,6 +411,7 @@ export async function parseSpreadsheetOrders(file: File): Promise<Order[]> {
     const id =
       getField(row, ['OrderID', 'ID', '订单编号']) ||
       `ORD-${new Date().getFullYear()}-${Date.now().toString().slice(-3)}${idx}`;
+    if (!customerId || !productName || !getField(row, ['OrderID', 'ID', '订单编号'])) throw new Error(`Row ${idx + 2}: OrderID, CustomerID and ProductName required`);
     const feeRaw = Number(
       getField(row, ['MonthlyFee', 'Fee', 'Amount', '月费', '金额'], '0')
     );
@@ -422,7 +434,7 @@ export async function parseSpreadsheetOrders(file: File): Promise<Order[]> {
 
     result.push({
       id,
-      customerId: customerId || 'CUST-1001',
+      customerId,
       installStatus,
       productName: productName || '标准产品方案',
       productSerialNumber: getField(row, [
@@ -457,6 +469,8 @@ export async function parseSpreadsheetOrders(file: File): Promise<Order[]> {
       ),
       serviceCycleMonths:
         Number.isFinite(cycleRaw) && cycleRaw > 0 ? cycleRaw : 4,
+      freeServiceMonths: getField(row, ['FreeServiceMonths']) ? Number(getField(row, ['FreeServiceMonths'])) : undefined,
+      serviceScheduleConfigured: getField(row, ['ServiceScheduleConfigured']) ? /^(true|1|yes)$/i.test(getField(row, ['ServiceScheduleConfigured'])) : undefined,
       nextServiceDate: normalizeDateString(
         getField(row, ['NextServiceDate', '下次保养日期'])
       ),
@@ -480,12 +494,14 @@ export async function parseSpreadsheetOrders(file: File): Promise<Order[]> {
     });
   });
 
+  if (new Set(result.map(r => r.id)).size !== result.length) throw new Error('Duplicate IDs in import file');
   return result;
 }
 
-export function exportFullSystemJson(state: CRMSystemState): void {
-  const payload: CRMBackupPayload = {
-    version: '1.0.0',
+export function exportFullSystemJson(state: CRMSystemState, reminderRecords: unknown[] = []): void {
+  const payload: CRMBackupPayload & { reminderRecords: unknown[] } = {
+    reminderRecords,
+    version: '1.1.0',
     appName: 'CRM SYSTEM',
     exportedAt: new Date().toISOString(),
     customers: state.customers,

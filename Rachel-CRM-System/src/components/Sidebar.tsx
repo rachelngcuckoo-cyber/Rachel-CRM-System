@@ -1,3 +1,4 @@
+import { supabase } from '../supabase';
 import React, { useEffect, useState } from 'react';
 import {
   Cake,
@@ -332,6 +333,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           </div>
         </button>
+       <button
+  type="button"
+  onClick={async () => {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      alert('Logout failed. Please try again.');
+    }
+  }}
+  className="mt-3 w-full rounded-lg border border-white/30 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/10"
+>
+  Logout / 登出
+</button>
       </div>
     </div>
   );

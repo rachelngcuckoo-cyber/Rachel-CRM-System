@@ -1,16 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
-  AlertTriangle,
   Database,
   Download,
   FileSpreadsheet,
-  RotateCcw,
   Save,
   Upload,
   UserCheck,
 } from 'lucide-react';
 import {
-  CRMBackupPayload,
   CRMSystemState,
   ConsultantProfile,
   Customer,
@@ -24,7 +21,6 @@ import {
   exportCustomersFile,
   exportFullSystemJson,
   exportOrdersFile,
-  parseFullSystemJson,
   parseSpreadsheetCustomers,
   parseSpreadsheetOrders,
 } from '../utils/fileHandlers';
@@ -35,10 +31,10 @@ interface SettingsViewProps {
   onChangeTab: (tab: SettingsTab) => void;
   systemState: CRMSystemState;
   onSaveConsultant: (profile: ConsultantProfile) => void;
-  onImportCustomers: (rows: Customer[], mode: 'merge' | 'replace') => void;
-  onImportOrders: (rows: Order[], mode: 'merge' | 'replace') => void;
-  onRestoreFullJson: (payload: CRMBackupPayload) => void;
-  onResetToSeedData: () => void;
+  onImportCustomers: (rows: Customer[]) => Promise<void>;
+  onImportOrders: (rows: Order[]) => Promise<void>;
+  reminderRecords: unknown[];
+  remindersReady: boolean;
   onNotify: (message: string, type?: 'success' | 'error') => void;
 }
 
@@ -49,8 +45,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onSaveConsultant,
   onImportCustomers,
   onImportOrders,
-  onRestoreFullJson,
-  onResetToSeedData,
+  reminderRecords,
+  remindersReady,
   onNotify,
 }) => {
   const { t } = useLanguage();
@@ -69,7 +65,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [importTarget, setImportTarget] = useState<'customers' | 'orders'>(
     'customers'
   );
-  const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
+  const [busy, setBusy] = useState(false);
   const [pendingCustomerRows, setPendingCustomerRows] = useState<
     Customer[] | null
   >(null);
@@ -78,16 +74,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   );
   const [importFileName, setImportFileName] = useState('');
 
-  // JSON Restore State
-  const [pendingJsonBackup, setPendingJsonBackup] =
-    useState<CRMBackupPayload | null>(null);
-  const [jsonFileName, setJsonFileName] = useState('');
-  const [showResetConfirm, setShowResetConfirm] = useState(false);
-
   const handleSaveConsultant = (e: React.FormEvent) => {
     e.preventDefault();
     onSaveConsultant(consultantForm);
-    onNotify(t('Consultant 信息已保存', 'Consultant profile saved'));
   };
 
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -155,61 +144,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     e.target.value = '';
   };
 
-  const confirmSpreadsheetImport = () => {
-    if (importTarget === 'customers' && pendingCustomerRows) {
-      onImportCustomers(pendingCustomerRows, importMode);
-      onNotify(
-        t(
-          `已成功导入 ${pendingCustomerRows.length} 条顾客记录`,
-          `Imported ${pendingCustomerRows.length} customer records`
-        )
-      );
+  const confirmSpreadsheetImport = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (importTarget === 'customers' && pendingCustomerRows) {
+        await onImportCustomers(pendingCustomerRows);
+      } else if (importTarget === 'orders' && pendingOrderRows) {
+        await onImportOrders(pendingOrderRows);
+      } else return;
+      onNotify(t('已成功导入云端', 'Imported to cloud successfully'));
       setPendingCustomerRows(null);
-      setImportFileName('');
-    } else if (importTarget === 'orders' && pendingOrderRows) {
-      onImportOrders(pendingOrderRows, importMode);
-      onNotify(
-        t(
-          `已成功导入 ${pendingOrderRows.length} 条订单记录`,
-          `Imported ${pendingOrderRows.length} order records`
-        )
-      );
       setPendingOrderRows(null);
       setImportFileName('');
-    }
-  };
-
-  const handleJsonFileChange = async (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const payload = await parseFullSystemJson(file);
-      setPendingJsonBackup(payload);
-      setJsonFileName(file.name);
-    } catch (err) {
-      onNotify(
-        err instanceof Error
-          ? err.message
-          : t('JSON 文件解析失败', 'Failed to parse JSON file'),
-        'error'
-      );
-    }
-    e.target.value = '';
-  };
-
-  const confirmJsonRestore = () => {
-    if (!pendingJsonBackup) return;
-    onRestoreFullJson(pendingJsonBackup);
-    onNotify(
-      t(
-        '已从 Full System JSON 完整恢复系统数据',
-        'System data restored from Full System JSON'
-      )
-    );
-    setPendingJsonBackup(null);
-    setJsonFileName('');
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : 'Cloud import failed', 'error');
+    } finally { setBusy(false); }
   };
 
   return (
@@ -707,6 +657,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </label>
                 <select
                   value={importTarget}
+                  disabled={busy}
                   onChange={(e) => {
                     setImportTarget(
                       e.target.value as 'customers' | 'orders'
@@ -730,26 +681,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <label className="block text-xs font-medium text-slate-600 mb-1.5">
                   {t('写入方式', 'Import Mode')}
                 </label>
-                <select
-                  value={importMode}
-                  onChange={(e) =>
-                    setImportMode(e.target.value as 'merge' | 'replace')
-                  }
-                  className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg"
-                >
-                  <option value="merge">
-                    {t(
-                      '合并更新（保留现有并按编号覆盖/新增）',
-                      'Merge (update existing & append new)'
-                    )}
-                  </option>
-                  <option value="replace">
-                    {t(
-                      '全量替换（清空当前并写入导入数据）',
-                      'Replace All (clear current data)'
-                    )}
-                  </option>
-                </select>
+                <div className="p-3 text-sm border rounded-lg">{t('合并更新（相同编号覆盖）', 'Merge (same ID updates existing record)')}</div>
               </div>
             </div>
 
@@ -765,6 +697,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="file"
                 accept=".csv,.xlsx,.xls"
                 onChange={handleSpreadsheetFileChange}
+                disabled={busy}
                 className="sr-only"
               />
             </label>
@@ -781,14 +714,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       pendingCustomerRows
                         ? `${pendingCustomerRows.length} 位顾客`
                         : `${pendingOrderRows?.length || 0} 笔订单`
-                    }，写入方式为「${
-                      importMode === 'merge' ? '合并更新' : '全量替换'
-                    }」。`,
+                    }，写入方式为「合并更新」。`,
                     `Detected ${
                       pendingCustomerRows
                         ? `${pendingCustomerRows.length} customers`
                         : `${pendingOrderRows?.length || 0} orders`
-                    }. Mode: ${importMode === 'merge' ? 'Merge' : 'Replace All'}.`
+                    }. Mode: Merge.`
                   )}
                 </div>
                 <div className="flex items-center justify-end gap-2">
@@ -806,9 +737,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <button
                     type="button"
                     onClick={confirmSpreadsheetImport}
+                    disabled={busy}
                     className="px-4 min-h-[40px] text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg"
                   >
-                    {t('确认导入数据', 'Confirm Import')}
+                    {busy ? t('导入中…', 'Importing…') : t('确认导入数据', 'Confirm Import')}
                   </button>
                 </div>
               </div>
@@ -871,7 +803,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                exportFullSystemJson(systemState);
+                if (!remindersReady) { onNotify(t('提醒尚未读取完成', 'Reminders not loaded'), 'error'); return; }
+                exportFullSystemJson(systemState, reminderRecords);
                 onNotify(
                   t(
                     '已导出 Full System JSON 备份文件',
@@ -888,159 +821,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </button>
           </section>
 
-          {/* Restore Full System JSON & Reset */}
-          <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
-            <div>
-              <h2 className="text-base font-semibold text-slate-900">
-                {t(
-                  '从 Full System JSON 恢复数据',
-                  'Restore from Full System JSON'
-                )}
-              </h2>
-              <p className="text-xs text-slate-500 mt-1">
-                {t(
-                  '上传先前导出的 .json 备份文件，完整还原系统所有模块状态。',
-                  'Upload a previously exported .json backup to restore all system data.'
-                )}
-              </p>
-            </div>
-
-            <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl p-6 text-center cursor-pointer transition-colors bg-slate-50">
-              <Upload className="w-6 h-6 text-slate-400 mb-2" />
-              <span className="text-sm font-medium text-slate-800">
-                {t('选择 Full System JSON 备份文件', 'Select JSON Backup File')}
-              </span>
-              <span className="text-xs text-slate-500 mt-1">
-                {t(
-                  '仅支持本系统导出的 .json 格式备份',
-                  'Supports .json backup files exported from this system'
-                )}
-              </span>
-              <input
-                type="file"
-                accept=".json,application/json"
-                onChange={handleJsonFileChange}
-                className="sr-only"
-              />
-            </label>
-
-            {pendingJsonBackup && (
-              <div className="p-4 rounded-xl border border-amber-200 bg-amber-50 space-y-3">
-                <div className="flex items-start gap-2.5">
-                  <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
-                  <div className="text-xs text-slate-700 space-y-1">
-                    <div className="font-semibold text-slate-900">
-                      {t('准备恢复备份：', 'Ready to restore: ')}
-                      {jsonFileName}
-                    </div>
-                    <div className="font-mono tabular-nums">
-                      {t(
-                        `内含顾客 ${pendingJsonBackup.customers.length} 位 · 订单 ${pendingJsonBackup.orders.length} 笔 · 模版 ${pendingJsonBackup.templates.length} 份`,
-                        `Contains ${pendingJsonBackup.customers.length} customers · ${pendingJsonBackup.orders.length} orders · ${pendingJsonBackup.templates.length} templates`
-                      )}
-                    </div>
-                    <div>
-                      {t(
-                        '确认恢复将覆盖当前浏览器中的全部数据。',
-                        'Restoring will overwrite all current browser data.'
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPendingJsonBackup(null);
-                      setJsonFileName('');
-                    }}
-                    className="px-3.5 min-h-[40px] text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg"
-                  >
-                    {t('取消', 'Cancel')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={confirmJsonRestore}
-                    className="px-4 min-h-[40px] text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg"
-                  >
-                    {t('确认覆盖恢复', 'Confirm Restore')}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-medium text-slate-700">
-                  {t('清空并重置系统数据', 'Reset System Data')}
-                </div>
-                <div className="text-xs text-slate-400">
-                  {t(
-                    '清空顾客与订单资料，恢复默认信息模版及顾问设定',
-                    'Clear customers & orders and restore default templates & profile'
-                  )}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowResetConfirm(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 rounded-lg transition-colors shrink-0"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>{t('重置系统数据', 'Reset Data')}</span>
-              </button>
-            </div>
+          <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
+            <h2 className="font-semibold">JSON Restore</h2>
+            <p className="text-sm text-slate-600 mt-2">{t('恢复功能暂未开放。请妥善保管备份文件。', 'Restore is temporarily unavailable. Keep backup files secure.')}</p>
           </section>
-        </div>
-      )}
-
-      {/* Reset Confirmation Modal */}
-      {showResetConfirm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t('确认重置系统数据', 'Confirm system reset')}
-        >
-          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-sm p-5 space-y-4 shadow-xl">
-            <h3 className="text-base font-semibold text-slate-900">
-              {t(
-                '确认清空并重置所有 CRM 数据？',
-                'Reset all CRM data?'
-              )}
-            </h3>
-            <p className="text-sm text-slate-600">
-              {t(
-                '此操作将清空所有顾客与订单资料，并恢复默认信息模版及顾问设定。建议先导出 Full System JSON 备份。',
-                'This clears all customers and orders and restores default templates and profile. Export a JSON backup first.'
-              )}
-            </p>
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowResetConfirm(false)}
-                className="px-4 min-h-[44px] text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
-              >
-                {t('取消', 'Cancel')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onResetToSeedData();
-                  setShowResetConfirm(false);
-                  onNotify(
-                    t(
-                      '已清空顾客与订单资料并恢复默认设定',
-                      'All data cleared and defaults restored'
-                    )
-                  );
-                }}
-                className="px-4 min-h-[44px] text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg"
-              >
-                {t('确认重置', 'Confirm Reset')}
-              </button>
-            </div>
-          </div>
         </div>
       )}
     </div>
