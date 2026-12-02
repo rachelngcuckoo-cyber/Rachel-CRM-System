@@ -284,7 +284,7 @@ export const SidebarMascotDoll: React.FC<SidebarMascotDollProps> = ({
               className="relative z-10 origin-bottom"
             >
               <img
-                src={MASCOT_SPRITE_SRC}
+                src={new URL('../assets/images/mascott.png', import.meta.url).href}
                 alt="HEPI Doll"
                 draggable={false}
                 className="h-[88px] w-auto object-contain select-none"
