@@ -41,8 +41,9 @@ interface HomeDashboardProps {
   ) => void;
   onToggleBackgroundReminder?: (
     orderId: string,
-    kind: 'obligation' | 'contract',
-    toBackground: boolean
+    kind: 'birthday' | 'service' | 'obligation' | 'contract',
+    toBackground: boolean,
+    occurrence?: string
   ) => void;
 }
 
@@ -122,6 +123,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     [contractEndingOrders]
   );
 
+  const [reminderFilter, setReminderFilter] = useState('all');
+  const [reminderPage, setReminderPage] = useState(1);
   const [showBackgroundReminders, setShowBackgroundReminders] = useState(false);
 
   const activeOrders = useMemo(
@@ -403,7 +406,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   }, [orders]);
 
   // Combined priority follow-up items
-  const followUpQueue = useMemo(() => {
+  const allFollowUps = useMemo(() => {
     const items: Array<{
       id: string;
       kind: 'birthday' | 'service' | 'obligation' | 'contract';
@@ -414,13 +417,18 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       templateKey: TemplateKey;
       actionLabel: string;
       urgencyRank: number;
+      occurrence?: string;
+      notifiedDate?: string;
     }> = [];
 
     birthdayCustomers.forEach(({ customer, timing }) => {
-      if (timing.state === 'today' || timing.state === 'upcoming') {
+      const occurrence = `${referenceDate.getFullYear()}-${customer.birthday.slice(5)}`;
+      const notifiedDate = customer.birthdayReminderNotified?.[occurrence];
+      if (timing.state === 'today' || timing.state === 'upcoming' || notifiedDate) {
         items.push({
           id: `bday-${customer.id}`,
           kind: 'birthday',
+          occurrence, notifiedDate,
           title: customer.name,
           subtitle:
             timing.state === 'today'
@@ -443,7 +451,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     serviceDueOrders.forEach((order) => {
       const cust = customerMap.get(order.customerId);
       if (!cust) return;
+      const occurrence = order.nextServiceDate || `${referenceDate.getFullYear()}-${String(currentMonth).padStart(2, '0')}`;
       items.push({
+        occurrence, notifiedDate: order.serviceReminderNotified?.[occurrence],
         id: `srv-${order.id}`,
         kind: 'service',
         title: `${cust.name} · ${order.productName}`,
@@ -497,9 +507,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       });
     });
 
-    return items.sort((a, b) => a.urgencyRank - b.urgencyRank).slice(0, 8);
+    return items.sort((a, b) => a.urgencyRank - b.urgencyRank);
   }, [
     birthdayCustomers,
+    referenceDate, currentMonth,
     serviceDueOrders,
     pendingObligationOrders,
     pendingContractOrders,
@@ -507,14 +518,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     language,
   ]);
 
+  const followUpQueue = allFollowUps.filter(item => !item.notifiedDate);
   const backgroundQueue = useMemo(() => {
     const items: Array<{
       id: string;
-      kind: 'obligation' | 'contract';
+      kind: 'birthday' | 'service' | 'obligation' | 'contract';
       title: string;
       subtitle: string;
       notifiedDate: string;
-      orderId: string;
+      orderId?: string;
+      occurrence?: string;
       customer: Customer;
       templateKey: TemplateKey;
     }> = [];
@@ -555,8 +568,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       });
     });
 
-    return items;
-  }, [backgroundObligationOrders, backgroundContractOrders, customerMap, language]);
+    return items.concat(allFollowUps.filter(item => item.notifiedDate).map(item => ({ ...item, notifiedDate: item.notifiedDate!.slice(0, 10) })));
+  }, [backgroundObligationOrders, backgroundContractOrders, customerMap, language, allFollowUps]);
+  const visibleQueue = (showBackgroundReminders ? backgroundQueue : followUpQueue).filter(item => reminderFilter === 'all' || item.kind === reminderFilter);
+  const pageCount = Math.max(1, Math.ceil(visibleQueue.length / 10));
+  const currentPage = Math.min(reminderPage, pageCount);
+  const visiblePending = followUpQueue.filter(item => reminderFilter === 'all' || item.kind === reminderFilter).slice((currentPage - 1) * 10, currentPage * 10);
+  const visibleBackground = backgroundQueue.filter(item => reminderFilter === 'all' || item.kind === reminderFilter).slice((currentPage - 1) * 10, currentPage * 10);
 
   return (
     <div className="space-y-6">
@@ -694,8 +712,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <p className="text-xs text-white/85 mt-0.5">
                 {showBackgroundReminders
                   ? t(
-                      '已发送过 Obligation / 合约到期通知的记录，自动转入后台静默留存',
-                      'Notified Obligation / Contract alerts are moved here automatically'
+                      '手动标记已通知的提醒记录',
+                      'Manually marked notified alerts'
                     )
                   : t(
                       '汇总本月生日寿星、定期保养到期及未发通知的合约/Obligation到期客户',
@@ -715,10 +733,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       `${followUpQueue.length} pending`
                     )}
               </span>
-              {backgroundQueue.length > 0 && (
+              {(backgroundQueue.length > 0 || showBackgroundReminders) && (
                 <button
                   type="button"
-                  onClick={() => setShowBackgroundReminders((prev) => !prev)}
+                  onClick={() => { setShowBackgroundReminders((prev) => !prev); setReminderPage(1); }}
                   className={`inline-flex items-center gap-1.5 px-2.5 min-h-[34px] text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
                     showBackgroundReminders
                       ? 'bg-slate-900 text-white border-slate-900'
@@ -739,8 +757,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
+          <div className="flex flex-wrap gap-2 px-5 py-3 border-b border-slate-100">
+            {['all', 'birthday', 'service', 'obligation', 'contract'].map(kind => (
+              <button key={kind} type="button" onClick={() => { setReminderFilter(kind); setReminderPage(1); }} className={`px-3 py-2 rounded-lg text-xs font-medium ${reminderFilter === kind ? 'bg-[#79121C] text-white' : 'bg-slate-100 text-slate-700'}`}>{kind[0].toUpperCase() + kind.slice(1)}</button>
+            ))}
+          </div>
           {showBackgroundReminders ? (
-            backgroundQueue.length === 0 ? (
+            visibleBackground.length === 0 ? (
               <div className="px-5 py-12 text-center">
                 <p className="text-sm text-slate-600">
                   {t(
@@ -751,7 +774,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </div>
             ) : (
               <ul className="divide-y divide-slate-100">
-                {backgroundQueue.map((item) => (
+                {visibleBackground.map((item) => (
                   <li
                     key={item.id}
                     className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50"
@@ -794,9 +817,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           type="button"
                           onClick={() =>
                             onToggleBackgroundReminder(
-                              item.orderId,
+                              item.orderId || item.customer.id,
                               item.kind,
-                              false
+                              false, item.occurrence
                             )
                           }
                           className="inline-flex items-center justify-center gap-1 px-2.5 min-h-[38px] text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded-lg transition-colors whitespace-nowrap"
@@ -810,7 +833,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 ))}
               </ul>
             )
-          ) : followUpQueue.length === 0 ? (
+          ) : visiblePending.length === 0 ? (
             <div className="px-5 py-12 text-center">
               <p className="text-sm text-slate-600">
                 {t(
@@ -821,7 +844,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           ) : (
             <ul className="divide-y divide-slate-100">
-              {followUpQueue.map((item) => (
+              {visiblePending.map((item) => (
                 <li
                   key={item.id}
                   className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 transition-colors"
@@ -865,9 +888,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       <MessageSquare className="w-3.5 h-3.5" />
                       <span>{item.actionLabel}</span>
                     </button>
-                    {(item.kind === 'obligation' || item.kind === 'contract') &&
-                      item.orderId &&
-                      onToggleBackgroundReminder && (
+                    {onToggleBackgroundReminder && (
                         <button
                           type="button"
                           title={t(
@@ -880,9 +901,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           )}
                           onClick={() =>
                             onToggleBackgroundReminder(
-                              item.orderId!,
-                              item.kind as 'obligation' | 'contract',
-                              true
+                              item.orderId || item.customer.id,
+                              item.kind,
+                              true, item.occurrence
                             )
                           }
                           className="inline-flex items-center justify-center px-2.5 min-h-[40px] text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap"
@@ -895,6 +916,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               ))}
             </ul>
           )}
+          <div className="flex items-center justify-center gap-3 px-5 py-3 border-t border-slate-100 text-xs">
+            <button type="button" disabled={currentPage <= 1} onClick={() => setReminderPage(currentPage - 1)} className="px-3 py-2 rounded bg-slate-100 disabled:opacity-40">{t('上一页', 'Previous')}</button>
+            <span>{currentPage} / {pageCount}</span>
+            <button type="button" disabled={currentPage >= pageCount} onClick={() => setReminderPage(currentPage + 1)} className="px-3 py-2 rounded bg-slate-100 disabled:opacity-40">{t('下一页', 'Next')}</button>
+          </div>
         </section>
 
         {/* Right Column: Circular Donut Chart Overview & Recent Orders */}
