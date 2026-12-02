@@ -178,11 +178,7 @@ function CRMAppContent() {
     ).length;
   }, [systemState.orders, referenceDate]);
 
-  const pendingOrderCount = useMemo(() => {
-    return systemState.orders.filter(
-      (o) => o.status === 'Pending' || o.status === 'Processing'
-    ).length;
-  }, [systemState.orders]);
+  const pendingOrderCount = 0;
 
   const importantPendingItems = useMemo<ImportantPendingItem[]>(() => {
     const items: ImportantPendingItem[] = [];
@@ -243,21 +239,7 @@ function CRMAppContent() {
         });
       }
 
-      if (o.status === 'Pending' || o.status === 'Processing') {
-        const meta = getOrderStatusMeta(o.status, language);
-        items.push({
-          id: `ord-${o.id}`,
-          category: 'pending_order',
-          title: `${custLabel} · ${o.productName}`,
-          subtitle: t(
-            `${meta.label} · 订单 ${o.id}`,
-            `${meta.label} · Order ${o.id}`
-          ),
-          targetSection: 'orders',
-          customer: cust,
-          orderId: o.id,
-        });
-      }
+
     });
 
     systemState.customers.forEach((c) => {
