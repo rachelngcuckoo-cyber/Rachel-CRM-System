@@ -1,3 +1,4 @@
+import { serviceMonth, formatServiceMonth, packageExpiry } from "../utils/crmHelpers";
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -118,11 +119,12 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
     salesOrderNetDate: '',
     obligationMonths: undefined,
     contractMonths: undefined,
-    planType: 'Rental',
+    planType: '' as OrderPlanType,
     monthlyFee: 0,
     orderDate: '',
     installDate: '',
-    serviceCycleMonths: 4,
+    serviceCycleMonths: -1,
+    serviceScheduleConfigured: true,
     nextServiceDate: '',
     obligationEndDate: '',
     contractEndDate: '',
@@ -347,11 +349,13 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
       salesOrderNetDate: order.salesOrderNetDate || '',
       obligationMonths: order.obligationMonths,
       contractMonths: order.contractMonths,
-      planType: order.planType,
+      planType: order.serviceScheduleConfigured ? order.planType : ('' as OrderPlanType),
       monthlyFee: order.monthlyFee,
       orderDate: order.orderDate,
       installDate: order.installDate,
-      serviceCycleMonths: order.serviceCycleMonths,
+      serviceCycleMonths: order.serviceScheduleConfigured ? order.serviceCycleMonths : -1,
+      serviceScheduleConfigured: true,
+      freeServiceMonths: order.freeServiceMonths,
       nextServiceDate: order.nextServiceDate,
       obligationEndDate: order.obligationEndDate || '',
       contractEndDate: order.contractEndDate,
@@ -374,11 +378,12 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
       salesOrderNetDate: '',
       obligationMonths: undefined,
       contractMonths: undefined,
-      planType: 'Rental',
+      planType: '' as OrderPlanType,
       monthlyFee: 0,
       orderDate: '',
       installDate: '',
-      serviceCycleMonths: 4,
+      serviceCycleMonths: -1,
+    serviceScheduleConfigured: true,
       nextServiceDate: '',
       obligationEndDate: '',
       contractEndDate: '',
@@ -424,14 +429,23 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
     const resolvedOrderDate =
       formState.orderDate || formState.salesOrderKeyInDate || today;
 
+    if (!formState.planType) { setFormError('Select Purchase Type'); return; }
+    if (![0,4,6,12].includes(formState.serviceCycleMonths)) { setFormError('Select Service Cycle'); return; }
+    if (formState.planType === 'Outright' && formState.serviceCycleMonths > 0 && !(Number(formState.freeServiceMonths)>0)) { setFormError('Enter Free Service Period'); return; }
     const payload = {
+      ...editingOrder,
       ...formState,
+      installDate: effectiveNetDate || formState.installDate,
+      nextServiceDate: effectiveNetDate && formState.serviceCycleMonths>0 ? addMonthsToDate(effectiveNetDate,formState.serviceCycleMonths) : '',
+      monthlyFee: formState.planType === 'Outright' ? 0 : formState.monthlyFee,
+      obligationMonths: formState.planType === 'Outright' ? undefined : formState.obligationMonths,
+      contractMonths: formState.planType === 'Outright' ? undefined : formState.contractMonths,
       productName: formState.productName.trim(),
       productSerialNumber: (formState.productSerialNumber || '').trim(),
       salesOrderNetDate: effectiveNetDate,
       orderDate: resolvedOrderDate,
-      obligationEndDate: computedObligationEnd,
-      contractEndDate: computedContractEnd,
+      obligationEndDate: formState.planType === "Outright" ? "" : computedObligationEnd,
+      contractEndDate: formState.planType === "Outright" ? "" : computedContractEnd,
     };
 
     if (editingOrder) {
@@ -891,7 +905,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                         <td className="py-3.5 px-4 align-top font-mono text-xs tabular-nums">
                           <div className="text-slate-700">
                             {t('保养：', 'Service: ')}
-                            {order.nextServiceDate || '-'}
+                            {formatServiceMonth(serviceMonth(order)) || '-'}
                           </div>
                           <div className="text-slate-500 mt-0.5">
                             Obligation：{order.obligationEndDate || '-'}
@@ -1039,7 +1053,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                     <div className="text-xs font-mono text-slate-600 grid grid-cols-2 gap-x-2 gap-y-1 pt-1">
                       <div>
                         {t('下次保养：', 'Service: ')}
-                        {order.nextServiceDate || '-'}
+                        {formatServiceMonth(serviceMonth(order)) || '-'}
                       </div>
                       <div>Obligation：{order.obligationEndDate || '-'}</div>
                       <div className="col-span-2">
@@ -1322,7 +1336,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
 
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                    {t('方案类型', 'Plan Type')}
+                    Purchase Type
                   </label>
                   <select
                     value={formState.planType}
@@ -1334,13 +1348,13 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                     }
                     className="w-full min-h-[44px] px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                   >
-                    <option value="Rental">Rental</option>
+                    <option value="">Select Purchase Type</option><option value="Rental">Rental</option>
                     <option value="Outright">Outright</option>
-                    <option value="Service Plan">Service Plan</option>
+                    {editingOrder?.planType === "Service Plan" && <option value="Service Plan">Service Plan</option>}
                   </select>
                 </div>
 
-                <div>
+                <div hidden={formState.planType === 'Outright'}>
                   <label className="block text-xs font-medium text-slate-600 mb-1.5">
                     {t('月费 (RM)', 'Monthly Fee (RM)')}
                   </label>
@@ -1405,7 +1419,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                     }`}
                   />
                 </div>
-                <div>
+                <div hidden={formState.planType === 'Outright'}>
                   <label className="block text-xs font-medium text-slate-600 mb-1.5">
                     Obligation Months
                   </label>
@@ -1424,7 +1438,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                     className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                   />
                 </div>
-                <div>
+                <div hidden={formState.planType === 'Outright'}>
                   <label className="block text-xs font-medium text-slate-600 mb-1.5">
                     Contract Months
                   </label>
@@ -1446,23 +1460,8 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                    {t('下次保养日期 (Service)', 'Next Service Date')}
-                  </label>
-                  <input
-                    type="date"
-                    value={formState.nextServiceDate}
-                    onChange={(e) =>
-                      setFormState({
-                        ...formState,
-                        nextServiceDate: e.target.value,
-                      })
-                    }
-                    className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
-                  />
-                </div>
-                <div>
+<div><label className="block text-xs font-medium mb-1.5">Service Cycle</label><select className="w-full min-h-[44px] px-3 text-sm border border-slate-300 rounded-lg bg-white" value={formState.serviceCycleMonths === -1 ? "" : String(formState.serviceCycleMonths)} onChange={e => setFormState(p=>({...p,serviceCycleMonths:e.target.value===""?-1:Number(e.target.value)}))}><option value="">Select Service Cycle</option><option value="4">Every 4 Months</option><option value="6">Every 6 Months</option><option value="12">Every 12 Months</option><option value="0">Not Applicable</option></select></div><div hidden={formState.planType !== 'Outright'}><label>Free Service Period (Months)</label><div className="flex gap-2">{[12,24,36,60].map(n=><button type="button" key={n} className="border rounded px-2" onClick={()=>setFormState(p=>({...p,freeServiceMonths:n}))}>{n}m</button>)}</div><input type="number" min="0" className="w-full min-h-[44px] px-3 text-sm border border-slate-300 rounded-lg bg-white" value={formState.freeServiceMonths??''} onChange={e=>setFormState(p=>({...p,freeServiceMonths:Number(e.target.value)}))}/><p>Expiry: {packageExpiry({...formState,installDate:formState.salesOrderNetDate||formState.installDate})||'—'}</p></div>
+                <div hidden={formState.planType === 'Outright'}>
                   <label className="block text-xs font-medium text-slate-600 mb-1.5">
                     {t('Obligation 到期日', 'Obligation End Date')}
                   </label>
@@ -1478,7 +1477,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                     className="w-full min-h-[44px] px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#78121C]"
                   />
                 </div>
-                <div>
+                <div hidden={formState.planType === 'Outright'}>
                   <label className="block text-xs font-medium text-slate-600 mb-1.5">
                     {t('合约到期日 (Contract End)', 'Contract End Date')}
                   </label>
