@@ -374,7 +374,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
           <div className="flex items-center gap-2.5 min-w-0 text-sm">
             <img
-              src="/assets/aistudio/CRMSYSTEM_Logo_286ac136.png"
+              src={new URL('../assets/images/mascott.png', import.meta.url).href}
               alt="CRM SYSTEM"
               className="h-7 w-auto object-contain lg:hidden shrink-0"
             />
