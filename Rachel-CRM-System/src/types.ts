@@ -81,6 +81,8 @@ export interface Order {
   orderDate: string; // YYYY-MM-DD
   installDate: string; // YYYY-MM-DD
   serviceCycleMonths: number;
+  serviceScheduleConfigured?: boolean;
+  freeServiceMonths?: number;
   serviceReminderNotified?: Record<string, string>;
   nextServiceDate: string; // YYYY-MM-DD
   obligationEndDate: string; // YYYY-MM-DD
