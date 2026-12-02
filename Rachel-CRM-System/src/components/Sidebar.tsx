@@ -139,10 +139,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="flex items-center min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
         >
           <img
-            src="/assets/aistudio/CRMSYSTEM_Logo_286ac136.png"
-            alt="CRM SYSTEM"
-            className="h-10 max-w-[185px] w-auto object-contain"
-          />
+  src={new URL('../assets/images/mascott.png', import.meta.url).href}
+  alt="CUCKOO"
+  className="h-12 max-w-[185px] w-auto object-contain"
+/>
         </button>
         <button
           type="button"
