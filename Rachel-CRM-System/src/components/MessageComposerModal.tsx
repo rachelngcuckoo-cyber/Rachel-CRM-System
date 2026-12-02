@@ -33,7 +33,6 @@ export const MessageComposerModal: React.FC<MessageComposerModalProps> = ({
   templates,
   consultant,
   onCopied,
-  onMarkOrderNotified,
 }) => {
   const { t } = useLanguage();
   const customerOrders = useMemo(
@@ -81,21 +80,10 @@ export const MessageComposerModal: React.FC<MessageComposerModalProps> = ({
 
   if (!isOpen || !customer) return null;
 
-  const isExpiryNoticeTemplate =
-    selectedTemplateKey === 'obligation_ended' ||
-    selectedTemplateKey === 'contract_ended';
-
-  const triggerNotifiedIfApplicable = () => {
-    if (selectedOrderId && isExpiryNoticeTemplate && onMarkOrderNotified) {
-      onMarkOrderNotified(selectedOrderId, selectedTemplateKey);
-    }
-  };
-
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(draftText);
       setCopiedJustNow(true);
-      triggerNotifiedIfApplicable();
       onCopied(
         t('已复制信息内容到剪贴板', 'Message copied to clipboard')
       );
@@ -223,16 +211,7 @@ export const MessageComposerModal: React.FC<MessageComposerModalProps> = ({
 
         {/* Footer */}
         <div className="px-5 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
-          {selectedOrderId && isExpiryNoticeTemplate ? (
-            <span className="text-xs text-slate-500">
-              {t(
-                '发送或复制后，该到期提醒将自动转入后台提醒',
-                'After sending or copying, this expiry alert moves to background automatically'
-              )}
-            </span>
-          ) : (
-            <span />
-          )}
+          <span className="text-xs text-slate-500">{t('发送后请在首页手动标记已通知。', 'After sending, manually mark notified on the dashboard.')}</span>
 
           <div className="flex flex-wrap items-center justify-end gap-3">
             <button
@@ -263,7 +242,6 @@ export const MessageComposerModal: React.FC<MessageComposerModalProps> = ({
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => triggerNotifiedIfApplicable()}
               className="inline-flex items-center gap-2 px-4 min-h-[44px] text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors"
             >
               <ExternalLink className="w-4 h-4" />
