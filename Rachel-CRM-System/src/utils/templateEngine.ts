@@ -1,3 +1,4 @@
+import { serviceMonth, formatServiceMonth } from "./crmHelpers";
 import { ConsultantProfile, Customer, Order } from '../types';
 
 export interface TemplateRenderContext {
@@ -69,7 +70,7 @@ export function renderTemplate(
     '{{customer_phone}}': customer?.phone || '',
     '{{product_name}}': order?.productName || '专属健康设备',
     '{{order_id}}': order?.id || '-',
-    '{{next_service_date}}': order?.nextServiceDate || '近期',
+    '{{next_service_date}}': (order ? formatServiceMonth(serviceMonth(order)) : '') || '近期',
     '{{obligation_end_date}}': order?.obligationEndDate || '近期',
     '{{contract_end_date}}': order?.contractEndDate || '近期',
     '{{monthly_fee}}':
