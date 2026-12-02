@@ -1,3 +1,4 @@
+import { serviceMonth, formatServiceMonth } from "../utils/crmHelpers";
 import React, { useMemo, useState } from 'react';
 import {
   Archive,
@@ -451,15 +452,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     serviceDueOrders.forEach((order) => {
       const cust = customerMap.get(order.customerId);
       if (!cust) return;
-      const occurrence = order.nextServiceDate || `${referenceDate.getFullYear()}-${String(currentMonth).padStart(2, '0')}`;
+      const occurrence = (order.serviceScheduleConfigured ? serviceMonth(order, referenceDate) : order.nextServiceDate) || `${referenceDate.getFullYear()}-${String(currentMonth).padStart(2, '0')}`;
       items.push({
         occurrence, notifiedDate: order.serviceReminderNotified?.[occurrence],
         id: `srv-${order.id}`,
         kind: 'service',
         title: `${cust.name} · ${order.productName}`,
         subtitle: t(
-          `保养到期日 ${order.nextServiceDate || '本月'} · 编号 ${order.id}`,
-          `Service due ${order.nextServiceDate || 'this month'} · ID ${order.id}`
+          `保养到期月份 ${formatServiceMonth(serviceMonth(order, referenceDate)) || '本月'} · 编号 ${order.id}`,
+          `Service due ${formatServiceMonth(serviceMonth(order, referenceDate)) || 'this month'} · ID ${order.id}`
         ),
         customer: cust,
         orderId: order.id,
