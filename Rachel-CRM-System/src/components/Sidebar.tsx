@@ -67,8 +67,6 @@ const CUSTOMER_SUB_ITEMS: Array<{
   label: { zh: string; en: string };
 }> = [
   { id: 'all', label: { zh: '所有顾客', en: 'All Customers' } },
-  { id: 'non_installed', label: { zh: '未安装', en: 'Non-Installed' } },
-  { id: 'installed', label: { zh: '已安装', en: 'Installed' } },
   {
     id: 'obligation_ended',
     label: { zh: 'Obligation Period 到期顾客', en: 'Obligation Ended' },
