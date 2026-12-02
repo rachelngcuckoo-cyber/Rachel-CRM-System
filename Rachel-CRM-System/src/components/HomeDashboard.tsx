@@ -159,6 +159,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       Cancelled: 0,
     };
     orders.forEach((o) => {
+      if (o.status === 'Pending' || o.status === 'Processing') return;
       let effectiveStatus = o.status;
       if (o.status !== 'Cancelled') {
         if (isOrderContractEndingOrEnded(o, referenceDate)) {
@@ -175,49 +176,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   }, [orders, referenceDate]);
 
   const [chartMode, setChartMode] = React.useState<
-    'status' | 'expiry' | 'install' | 'segment'
+    'status' | 'expiry' | 'segment'
   >('status');
   const [activeSliceKey, setActiveSliceKey] = React.useState<string | null>(
     null
   );
 
   const chartSeries = useMemo(() => {
-    if (chartMode === 'install') {
-      const installed = orders.filter(
-        (o) => o.installStatus === 'Installed'
-      ).length;
-      const nonInstalled = orders.filter(
-        (o) => o.installStatus === 'Non-Installed'
-      ).length;
-      const unspecified = orders.length - installed - nonInstalled;
-      return {
-        totalLabel: t('订单总数', 'Total Orders'),
-        totalValue: orders.length,
-        items: [
-          {
-            key: 'Installed',
-            label: t('已安装 (Installed)', 'Installed'),
-            count: installed,
-            color: '#059669',
-            textClass: 'text-emerald-700',
-          },
-          {
-            key: 'Non-Installed',
-            label: t('未安装 (Non-Installed)', 'Non-Installed'),
-            count: nonInstalled,
-            color: '#2563eb',
-            textClass: 'text-[#2563eb]',
-          },
-          {
-            key: 'Unspecified',
-            label: t('待安排 / 未指定', 'Pending / Unspecified'),
-            count: unspecified,
-            color: '#94a3b8',
-            textClass: 'text-slate-600',
-          },
-        ],
-      };
-    }
 
     if (chartMode === 'expiry') {
       let contractEndedCount = 0;
@@ -309,7 +274,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
     return {
       totalLabel: t('订单总数', 'Total Orders'),
-      totalValue: orders.length,
+      totalValue: orders.filter(o => o.status !== 'Pending' && o.status !== 'Processing').length,
       items: [
         {
           key: 'Installed',
@@ -317,20 +282,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           count: statusBreakdown['Installed'] || 0,
           color: '#059669',
           textClass: 'text-emerald-700',
-        },
-        {
-          key: 'Processing',
-          label: t('进行中 (Processing)', 'Processing'),
-          count: statusBreakdown['Processing'] || 0,
-          color: '#2563eb',
-          textClass: 'text-[#2563eb]',
-        },
-        {
-          key: 'Pending',
-          label: t('待确认 (Pending)', 'Pending'),
-          count: statusBreakdown['Pending'] || 0,
-          color: '#64748b',
-          textClass: 'text-slate-700',
         },
         {
           key: 'Service Due',
@@ -950,13 +901,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <div
               role="group"
               aria-label={t('切换圆形图表维度', 'Switch chart dimension')}
-              className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 bg-slate-100 rounded-lg"
+              className="grid grid-cols-2 sm:grid-cols-3 gap-1 p-1 bg-slate-100 rounded-lg"
             >
               {(
                 [
                   { id: 'status', label: t('订单状态', 'Status') },
                   { id: 'expiry', label: t('履约到期', 'Obl & Contract') },
-                  { id: 'install', label: t('安装进度', 'Install') },
                   { id: 'segment', label: t('顾客分类', 'Segments') },
                 ] as const
               ).map((tab) => {
