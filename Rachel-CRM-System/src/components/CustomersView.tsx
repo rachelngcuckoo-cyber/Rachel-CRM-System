@@ -1167,8 +1167,8 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                       </div>
                     </div>
 
-                    {/* Row 2: Sales Order Key-In Date | Sales Order Net Date | Product Serial Number */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {/* Row 2: Sales Order Key-In Date | Sales Order Net Date */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-medium text-slate-700 mb-1.5">
                           Sales Order Key-In Date
@@ -1222,33 +1222,17 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                         )}
                       </div>
 
-                      <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                          Product Serial Number
-                        </label>
-                        <input
-                          type="text"
-                          value={formState.productSerialNumber}
-                          onChange={(e) =>
-                            setFormState({
-                              ...formState,
-                              productSerialNumber: e.target.value,
-                            })
-                          }
-                          className="w-full min-h-[44px] px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors"
-                        />
-                      </div>
                     </div>
 
                     {/* Row 3: Obligation Months | Contract Months */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                           <label className="text-xs font-medium text-slate-700">
                             Obligation Months
                           </label>
-                          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400">
-                            {['24', '36', '48', '60'].map((m) => (
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-400">
+                            {['24', '36', '60', '84'].map((m) => (
                               <button
                                 key={m}
                                 type="button"
@@ -1285,12 +1269,12 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                       </div>
 
                       <div>
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                           <label className="text-xs font-medium text-slate-700">
                             Contract Months
                           </label>
-                          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400">
-                            {['24', '36', '48', '60'].map((m) => (
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-400">
+                            {['24', '36', '60', '84'].map((m) => (
                               <button
                                 key={m}
                                 type="button"
