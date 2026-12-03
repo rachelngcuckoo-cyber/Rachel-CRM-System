@@ -57,6 +57,7 @@ export interface Customer {
   birthday: string; // YYYY-MM-DD
   address: string; // Residential Address
   installationAddress?: string;
+  installationState?: string;
   emergencyContactName?: string;
   emergencyContactNumber?: string;
   emergencyContactRelationship?: string;
